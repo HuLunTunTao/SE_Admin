@@ -59,10 +59,10 @@ export default function LogListPage() {
 
       <div className="bg-paper-surface border border-border-hairline rounded-sm">
         {isLoading ? <div className="p-10 text-center text-ink-muted">加载中…</div> :
-          data?.items?.length ? data.items.map(log => (
-            <div key={log.id} className="border-b border-border-hairline last:border-b-0">
-              <div role="button" tabIndex={0} className="flex gap-4 px-4 py-2.5 text-[13px] items-center cursor-pointer" onClick={() => setExpanded(expanded === log.id ? null : log.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(expanded === log.id ? null : log.id); } }}>
-                <span className="text-cau-green font-medium min-w-[100px]">{log.action}</span>
+          data?.list?.length ? data.list.map(log => (
+            <div key={log.log_id} className="border-b border-border-hairline last:border-b-0">
+              <div role="button" tabIndex={0} className="flex gap-4 px-4 py-2.5 text-[13px] items-center cursor-pointer" onClick={() => setExpanded(expanded === log.log_id ? null : log.log_id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(expanded === log.log_id ? null : log.log_id); } }}>
+                <span className="text-cau-green font-medium min-w-[100px]">{log.operation}</span>
                 <span className="text-ink-secondary flex-1">
                   管理员 #{log.admin_id}
                   {getTargetLink(log.target_type, log.target_id) ? (
@@ -71,7 +71,7 @@ export default function LogListPage() {
                 </span>
                 <span className="text-ink-muted text-xs">{formatUnixSeconds(log.created_at)}</span>
               </div>
-              {expanded === log.id && log.meta && (
+              {expanded === log.log_id && log.meta && (
                 <div className="px-4 pb-3 text-xs text-ink-muted font-mono whitespace-pre-wrap bg-paper-bg">{JSON.stringify(log.meta, null, 2)}</div>
               )}
             </div>

@@ -24,15 +24,15 @@ export default function DisputeDetailPage() {
 
   return (
     <div>
-      <PageHeader title={`争议订单 #${order.id}`} />
+      <PageHeader title={`争议订单 #${order.order_id}`} />
       <div className="grid grid-cols-[2fr_1fr] gap-6 max-lg:grid-cols-1">
         <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
           <StatusBadge status={order.status} />
           <table className="w-full mt-4 text-sm"><tbody>
             <tr><td className="py-2 text-ink-muted pr-4">商品</td><td>{order.item_name}</td></tr>
-            <tr><td className="py-2 text-ink-muted">金额</td><td className="font-bold">{formatPrice(order.amount)}</td></tr>
-            <tr><td className="py-2 text-ink-muted">买家</td><td>{order.buyer_nickname} (#{order.buyer_id})</td></tr>
-            <tr><td className="py-2 text-ink-muted">卖家</td><td>{order.seller_nickname} (#{order.seller_id})</td></tr>
+            <tr><td className="py-2 text-ink-muted">金额</td><td className="font-bold">{formatPrice(order.price)}</td></tr>
+            <tr><td className="py-2 text-ink-muted">买家</td><td>{`买家 #${order.buyer_id}`}</td></tr>
+            <tr><td className="py-2 text-ink-muted">卖家</td><td>{`卖家 #${order.seller_id}`}</td></tr>
             <tr><td className="py-2 text-ink-muted">创建</td><td>{formatUnixSeconds(order.created_at)}</td></tr>
           </tbody></table>
         </div>
@@ -45,7 +45,7 @@ export default function DisputeDetailPage() {
           <div className="border-t border-border-hairline pt-2 mt-2"><button onClick={() => setCloseDialog(true)} className="h-9 border border-danger bg-transparent text-danger rounded-sm text-sm cursor-pointer w-full">关闭订单</button></div>
         </div>
       </div>
-      <ConfirmDialog open={closeDialog} title="关闭订单" message={`确认关闭订单 #${order.id}？`} confirmLabel="关闭" danger requireReason reasonLabel="关闭原因" onConfirm={r => closeMutation.mutate(r || '')} onCancel={() => setCloseDialog(false)} />
+      <ConfirmDialog open={closeDialog} title="关闭订单" message={`确认关闭订单 #${order.order_id}？`} confirmLabel="关闭" danger requireReason reasonLabel="关闭原因" onConfirm={r => closeMutation.mutate(r || '')} onCancel={() => setCloseDialog(false)} />
     </div>
   );
 }

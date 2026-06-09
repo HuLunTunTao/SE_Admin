@@ -1,4 +1,7 @@
-// API response envelope: { code, message, data, request_id }
+// ---- API Envelope ----
+// All responses: { code, message, data, request_id }
+// Paginated: data = { list: T[], pagination: { page, page_size, total, total_pages } }
+
 export interface ApiEnvelope<T> {
   code: number;
   message: string;
@@ -7,13 +10,8 @@ export interface ApiEnvelope<T> {
 }
 
 export type ApiErrorMessage =
-  | 'invalid_params'
-  | 'unauthorized'
-  | 'forbidden'
-  | 'not_found'
-  | 'conflict'
-  | 'internal_error'
-  | 'network_error';
+  | 'invalid_params' | 'unauthorized' | 'forbidden'
+  | 'not_found' | 'conflict' | 'internal_error' | 'network_error';
 
 export interface ApiError {
   http_status: number | null;
@@ -22,20 +20,34 @@ export interface ApiError {
   detail: string;
 }
 
-export interface PaginationMeta {
+// ---- Pagination ----
+export interface Pagination {
   page: number;
   page_size: number;
   total: number;
+  total_pages: number;
 }
 
 export interface PaginatedResponse<T> {
-  items: T[];
-  pagination: PaginationMeta;
+  list: T[];
+  pagination: Pagination;
 }
 
-// ---- Admin ----
+// ---- Admin Auth ----
+export interface AdminLoginData {
+  jwt: string;
+  expires_in: number;
+}
+
 export interface AdminProfile {
-  id: number;
+  admin_id: number;
+  username: string;
+  created_at: number;
+  last_login_at: number | null;
+}
+
+export interface AdminCreated {
+  admin_id: number;
   username: string;
   created_at: number;
 }
@@ -43,140 +55,157 @@ export interface AdminProfile {
 // ---- User ----
 export type UserStatus = 'active' | 'banned';
 
-export interface AdminUserDTO {
-  id: number;
+export interface UserListItem {
+  user_id: number;
   nickname: string;
-  open_id: string;
   status: UserStatus;
   created_at: number;
-  last_login_at: number | null;
 }
 
-export interface AdminUserDetailDTO extends AdminUserDTO {
+export interface UserDetail {
+  user_id: number;
+  open_id: string;
+  nickname: string;
+  avatar: string | null;
   contact: string | null;
-  campus_email: string | null;
-  email_verified: boolean;
-  item_count: number;
-  order_count: number;
+  status: UserStatus;
+  banned_reason: string | null;
+  banned_until: number | null;
+  created_at: number;
+  on_sale_amount: number;
+  sold_amount: number;
+  total_sales: number;
+  last_login_at: number | null;
+  updated_at: number | null;
+}
+
+export interface UserBanResult {
+  user_id: number;
+  status: 'banned';
+  banned_until: number | null;
+}
+
+export interface UserUnbanResult {
+  user_id: number;
+  status: 'active';
+}
+
+// ---- Punishment ----
+export interface Punishment {
+  punishment_id: number;
+  reason: string;
+  duration: number; // -1 = permanent
+  created_at: number;
 }
 
 // ---- Item ----
 export type ItemStatus =
-  | 'pending_review'
-  | 'on_sale'
-  | 'reserved'
-  | 'trading'
-  | 'sold'
-  | 'off_shelf'
-  | 'rejected';
+  | 'pending_review' | 'on_sale' | 'reserved'
+  | 'trading' | 'sold' | 'off_shelf' | 'rejected';
 
-export interface AdminItemDTO {
-  id: number;
+export interface ItemListItem {
+  item_id: number;
   name: string;
-  price: number;
   status: ItemStatus;
-  category: string | null;
+  price: number;
   created_at: number;
-  seller_id: number;
-  seller_nickname: string;
 }
 
-export interface AdminItemDetailDTO extends AdminItemDTO {
+export interface ItemDetail extends ItemListItem {
+  seller_id: number;
+  category: string;
   description: string;
-  condition: string | null;
   images: string[];
-  reviewed_by: number | null;
-  review_reason: string | null;
-  updated_at: number;
+  condition: string;
+  reviewed_by_admin_id: number | null;
 }
 
 // ---- Order ----
 export type OrderStatus =
-  | 'pending_payment'
-  | 'escrowed'
-  | 'shipped'
-  | 'disputed'
-  | 'completed'
-  | 'cancelled'
-  | 'refunded'
-  | 'closed';
+  | 'pending_payment' | 'escrowed' | 'shipped' | 'disputed'
+  | 'completed' | 'cancelled' | 'refunded' | 'closed';
 
-export interface AdminOrderDTO {
-  id: number;
-  buyer_id: number;
-  buyer_nickname: string;
-  seller_id: number;
-  seller_nickname: string;
+export interface OrderListItem {
+  order_id: number;
   item_id: number;
   item_name: string;
-  amount: number;
+  buyer_id: number;
+  seller_id: number;
   status: OrderStatus;
+  price: number;
   created_at: number;
 }
 
-export interface AdminOrderDetailDTO extends AdminOrderDTO {
-  updated_at: number;
+export interface OrderDetail extends OrderListItem {
   closed_reason: string | null;
-  closed_by: number | null;
+  closed_by_admin_id: number | null;
+}
+
+// User-scoped order (GET /admin/users/:id/orders)
+export type OrderRole = 'buyer' | 'seller';
+
+export interface UserOrderListItem {
+  order_id: number;
+  item_id: number;
+  item_name: string;
+  role: OrderRole;
+  status: OrderStatus;
+  price: number;
+  created_at: number;
 }
 
 // ---- Report ----
 export type ReportStatus = 'pending' | 'accepted' | 'rejected';
 
-export interface AdminReportDTO {
-  id: number;
-  reporter_id: number;
-  reporter_nickname: string;
+export interface ReportListItem {
+  report_id: number;
   item_id: number;
   item_name: string;
+  reporter_id: number;
+  reporter_nickname: string;
   reason: string;
   status: ReportStatus;
   created_at: number;
 }
 
-export interface AdminReportDetailDTO extends AdminReportDTO {
-  handled_by: number | null;
-  handle_note: string | null;
+export interface ReportDetail extends ReportListItem {
+  handled_by_admin_id: number | null;
   handled_at: number | null;
+  admin_note: string | null;
+  updated_at: number;
 }
 
 // ---- Appeal ----
 export type AppealStatus = 'pending' | 'approved' | 'rejected';
 
-export interface AdminAppealDTO {
-  id: number;
+export interface AppealListItem {
+  appeal_id: number;
   user_id: number;
   user_nickname: string;
   email: string;
-  description: string;
   status: AppealStatus;
   created_at: number;
 }
 
-export interface AdminAppealDetailDTO extends AdminAppealDTO {
+export interface AppealDetail extends AppealListItem {
+  description: string;
+  evidence_image_ids: number[];
   evidence_images: string[];
-  handled_by: number | null;
-  admin_note: string | null;
+  handled_by_admin_id: number | null;
   handled_at: number | null;
-}
-
-// ---- Punishment ----
-export interface AdminPunishmentDTO {
-  id: number;
-  user_id: number;
-  reason: string;
-  duration_days: number;
-  admin_id: number;
-  created_at: number;
+  admin_note: string | null;
+  updated_at: number;
 }
 
 // ---- Operation Log ----
-export interface AdminOperationLogDTO {
-  id: number;
+export type OperationTargetType = 'admin' | 'user' | 'item' | 'order' | 'report' | 'appeal';
+
+export interface OperationLog {
+  log_id: number;
   admin_id: number;
-  action: string;
-  target_type: string;
-  target_id: number | null;
+  operation: string;
+  target_type: OperationTargetType;
+  target_id: number;
   meta: Record<string, unknown> | null;
   created_at: number;
 }
@@ -190,16 +219,17 @@ export interface OverviewStats {
 }
 
 export interface TrendPoint {
-  date: string;
+  ts: number; // bucket start unix seconds
   value: number;
 }
 
 export interface CategoryStat {
   category: string;
-  count: number;
+  item_count: number;
+  gmv: number;
 }
 
-// ---- Diagnostics ----
+// ---- Health ----
 export interface HealthResponse {
   status: string;
 }

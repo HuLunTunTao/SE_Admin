@@ -1,19 +1,24 @@
 import { apiGet, apiPost } from './client';
 import type {
+  AdminLoginData,
   AdminProfile,
+  AdminCreated,
   PaginatedResponse,
-  AdminUserDTO,
-  AdminUserDetailDTO,
-  AdminItemDTO,
-  AdminItemDetailDTO,
-  AdminOrderDTO,
-  AdminOrderDetailDTO,
-  AdminReportDTO,
-  AdminReportDetailDTO,
-  AdminAppealDTO,
-  AdminAppealDetailDTO,
-  AdminPunishmentDTO,
-  AdminOperationLogDTO,
+  UserListItem,
+  UserDetail,
+  UserBanResult,
+  UserUnbanResult,
+  ItemListItem,
+  ItemDetail,
+  OrderListItem,
+  OrderDetail,
+  UserOrderListItem,
+  ReportListItem,
+  ReportDetail,
+  AppealListItem,
+  AppealDetail,
+  Punishment,
+  OperationLog,
   OverviewStats,
   TrendPoint,
   CategoryStat,
@@ -21,7 +26,7 @@ import type {
 
 // ---- Auth ----
 export async function loginAdmin(username: string, password: string) {
-  return apiPost<{ jwt: string; expires_in: number }>('/admin/login', { username, password });
+  return apiPost<AdminLoginData>('/admin/login', { username, password });
 }
 
 export async function logoutAdmin() {
@@ -37,11 +42,11 @@ export async function changeAdminPassword(old_password: string, new_password: st
 }
 
 export async function bootstrapAdmin(username: string, password: string) {
-  return apiPost<AdminProfile>('/admin/bootstrap', { username, password });
+  return apiPost<AdminCreated>('/admin/bootstrap', { username, password });
 }
 
 export async function registerAdmin(username: string, password: string) {
-  return apiPost<AdminProfile>('/admin/register', { username, password });
+  return apiPost<AdminCreated>('/admin/register', { username, password });
 }
 
 export async function deleteAdmin(adminId: number) {
@@ -50,57 +55,50 @@ export async function deleteAdmin(adminId: number) {
 
 // ---- Users ----
 export async function listUsers(params: {
-  status?: string;
-  keyword?: string;
-  page: number;
-  page_size: number;
+  status?: string; keyword?: string; page: number; page_size: number;
 }) {
-  return apiGet<PaginatedResponse<AdminUserDTO>>('/admin/users', params as Record<string, string | number | undefined>);
+  return apiGet<PaginatedResponse<UserListItem>>('/admin/users', params as Record<string, string | number | undefined>);
 }
 
 export async function getUser(userId: number | string) {
-  return apiGet<AdminUserDetailDTO>(`/admin/users/${userId}`);
+  return apiGet<UserDetail>(`/admin/users/${userId}`);
 }
 
 export async function banUser(userId: number | string, reason: string, duration: number) {
-  return apiPost<null>(`/admin/users/${userId}/ban`, { reason, duration });
+  return apiPost<UserBanResult>(`/admin/users/${userId}/ban`, { reason, duration });
 }
 
 export async function unbanUser(userId: number | string) {
-  return apiPost<null>(`/admin/users/${userId}/unban`);
+  return apiPost<UserUnbanResult>(`/admin/users/${userId}/unban`);
 }
 
 export async function listUserPunishments(userId: number | string, page: number, page_size: number) {
-  return apiGet<PaginatedResponse<AdminPunishmentDTO>>(`/admin/users/${userId}/punishments`, { page, page_size });
+  return apiGet<PaginatedResponse<Punishment>>(`/admin/users/${userId}/punishments`, { page, page_size });
 }
 
 export async function listUserItems(
   userId: number | string,
   params: { status?: string; keyword?: string; page: number; page_size: number },
 ) {
-  return apiGet<PaginatedResponse<AdminItemDTO>>(`/admin/users/${userId}/items`, params as Record<string, string | number | undefined>);
+  return apiGet<PaginatedResponse<ItemListItem>>(`/admin/users/${userId}/items`, params as Record<string, string | number | undefined>);
 }
 
 export async function listUserOrders(
   userId: number | string,
   params: { role?: string; page: number; page_size: number },
 ) {
-  return apiGet<PaginatedResponse<AdminOrderDTO>>(`/admin/users/${userId}/orders`, params as Record<string, string | number | undefined>);
+  return apiGet<PaginatedResponse<UserOrderListItem>>(`/admin/users/${userId}/orders`, params as Record<string, string | number | undefined>);
 }
 
 // ---- Items ----
 export async function listItems(params: {
-  status?: string;
-  category?: string;
-  keyword?: string;
-  page: number;
-  page_size: number;
+  status?: string; category?: string; keyword?: string; page: number; page_size: number;
 }) {
-  return apiGet<PaginatedResponse<AdminItemDTO>>('/admin/items', params as Record<string, string | number | undefined>);
+  return apiGet<PaginatedResponse<ItemListItem>>('/admin/items', params as Record<string, string | number | undefined>);
 }
 
 export async function getItem(itemId: number | string) {
-  return apiGet<AdminItemDetailDTO>(`/admin/items/${itemId}`);
+  return apiGet<ItemDetail>(`/admin/items/${itemId}`);
 }
 
 export async function reviewItem(itemId: number | string, action: 'approve' | 'reject', reason?: string) {
@@ -117,16 +115,13 @@ export async function restoreItem(itemId: number | string) {
 
 // ---- Orders ----
 export async function listOrders(params: {
-  status?: string;
-  keyword?: string;
-  page: number;
-  page_size: number;
+  status?: string; keyword?: string; page: number; page_size: number;
 }) {
-  return apiGet<PaginatedResponse<AdminOrderDTO>>('/admin/orders', params as Record<string, string | number | undefined>);
+  return apiGet<PaginatedResponse<OrderListItem>>('/admin/orders', params as Record<string, string | number | undefined>);
 }
 
 export async function getOrder(orderId: number | string) {
-  return apiGet<AdminOrderDetailDTO>(`/admin/orders/${orderId}`);
+  return apiGet<OrderDetail>(`/admin/orders/${orderId}`);
 }
 
 export async function closeOrder(orderId: number | string, reason: string) {
@@ -135,11 +130,11 @@ export async function closeOrder(orderId: number | string, reason: string) {
 
 // ---- Reports ----
 export async function listReports(params: { status?: string; page: number; page_size: number }) {
-  return apiGet<PaginatedResponse<AdminReportDTO>>('/admin/reports', params as Record<string, string | number | undefined>);
+  return apiGet<PaginatedResponse<ReportListItem>>('/admin/reports', params as Record<string, string | number | undefined>);
 }
 
 export async function getReport(reportId: number | string) {
-  return apiGet<AdminReportDetailDTO>(`/admin/reports/${reportId}`);
+  return apiGet<ReportDetail>(`/admin/reports/${reportId}`);
 }
 
 export async function handleReport(reportId: number | string, action: 'accept' | 'reject', note?: string) {
@@ -148,11 +143,11 @@ export async function handleReport(reportId: number | string, action: 'accept' |
 
 // ---- Appeals ----
 export async function listAppeals(params: { status?: string; page: number; page_size: number }) {
-  return apiGet<PaginatedResponse<AdminAppealDTO>>('/admin/appeals', params as Record<string, string | number | undefined>);
+  return apiGet<PaginatedResponse<AppealListItem>>('/admin/appeals', params as Record<string, string | number | undefined>);
 }
 
 export async function getAppeal(appealId: number | string) {
-  return apiGet<AdminAppealDetailDTO>(`/admin/appeals/${appealId}`);
+  return apiGet<AppealDetail>(`/admin/appeals/${appealId}`);
 }
 
 export async function handleAppeal(appealId: number | string, action: 'approve' | 'reject', admin_note?: string) {
@@ -161,12 +156,9 @@ export async function handleAppeal(appealId: number | string, action: 'approve' 
 
 // ---- Operation Logs ----
 export async function listOperationLogs(params: {
-  action?: string;
-  target_type?: string;
-  page: number;
-  page_size: number;
+  action?: string; target_type?: string; page: number; page_size: number;
 }) {
-  return apiGet<PaginatedResponse<AdminOperationLogDTO>>('/admin/operation_logs', params as Record<string, string | number | undefined>);
+  return apiGet<PaginatedResponse<OperationLog>>('/admin/operation_logs', params as Record<string, string | number | undefined>);
 }
 
 // ---- Statistics ----
@@ -174,17 +166,10 @@ export async function getOverview(start_date: string, end_date: string) {
   return apiGet<OverviewStats>('/admin/statistics/overview', { start_date, end_date });
 }
 
-export async function getTrends(
-  metric: string,
-  granularity: string,
-  start_date: string,
-  end_date: string,
-) {
+export async function getTrends(metric: string, granularity: string, start_date: string, end_date: string) {
   return apiGet<TrendPoint[]>('/admin/statistics/trends', { metric, granularity, start_date, end_date });
 }
 
 export async function getCategories(start_date: string, end_date: string, limit?: number) {
   return apiGet<CategoryStat[]>('/admin/statistics/categories', { start_date, end_date, limit });
 }
-
-// Diagnostics (admin test) is in diagnostics-api.ts

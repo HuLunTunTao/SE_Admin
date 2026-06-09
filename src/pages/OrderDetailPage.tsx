@@ -23,26 +23,25 @@ export default function OrderDetailPage() {
 
   return (
     <div>
-      <PageHeader title={`订单 #${order.id}`} description={<Link to={`/items/${order.item_id}`} className="text-cau-green">{order.item_name}</Link>} />
+      <PageHeader title={`订单 #${order.order_id}`} description={<Link to={`/items/${order.item_id}`} className="text-cau-green">{order.item_name}</Link>} />
       <div className="grid grid-cols-[2fr_1fr] gap-6 max-lg:grid-cols-1">
         <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
           <StatusBadge status={order.status} />
           <table className="w-full mt-4 text-sm"><tbody>
-            <tr><td className="py-1 text-ink-muted">金额</td><td className="font-bold">{formatPrice(order.amount)}</td></tr>
-            <tr><td className="py-1 text-ink-muted">买家</td><td><Link to={`/users/${order.buyer_id}`} className="text-cau-green">{order.buyer_nickname}</Link></td></tr>
-            <tr><td className="py-1 text-ink-muted">卖家</td><td><Link to={`/users/${order.seller_id}`} className="text-cau-green">{order.seller_nickname}</Link></td></tr>
+            <tr><td className="py-1 text-ink-muted">金额</td><td className="font-bold">{formatPrice(order.price)}</td></tr>
+            <tr><td className="py-1 text-ink-muted">买家</td><td><Link to={`/users/${order.buyer_id}`} className="text-cau-green">{`买家 #${order.buyer_id}`}</Link></td></tr>
+            <tr><td className="py-1 text-ink-muted">卖家</td><td><Link to={`/users/${order.seller_id}`} className="text-cau-green">{`卖家 #${order.seller_id}`}</Link></td></tr>
             <tr><td className="py-1 text-ink-muted">创建</td><td>{formatUnixSeconds(order.created_at)}</td></tr>
-            <tr><td className="py-1 text-ink-muted">更新</td><td>{formatUnixSeconds(order.updated_at)}</td></tr>
             {order.closed_reason && <tr><td className="py-1 text-ink-muted">关闭原因</td><td className="text-danger">{order.closed_reason}</td></tr>}
           </tbody></table>
         </div>
         <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
           <h3 className="text-[15px] mb-3">订单操作</h3>
-          {order.status === 'disputed' && <Link to={`/cases/disputes/${order.id}`} className="block text-center py-2 text-cau-green border border-cau-green rounded-sm mb-2 no-underline text-sm">进入争议处理</Link>}
+          {order.status === 'disputed' && <Link to={`/cases/disputes/${order.order_id}`} className="block text-center py-2 text-cau-green border border-cau-green rounded-sm mb-2 no-underline text-sm">进入争议处理</Link>}
           <button onClick={() => setCloseDialog(true)} className="h-9 border border-danger bg-transparent text-danger rounded-sm text-sm cursor-pointer w-full">关闭订单</button>
         </div>
       </div>
-      <ConfirmDialog open={closeDialog} title="关闭订单" message={`确认关闭订单 #${order.id}？`} confirmLabel="关闭" danger requireReason reasonLabel="关闭原因" onConfirm={r => closeMutation.mutate(r || '')} onCancel={() => setCloseDialog(false)} />
+      <ConfirmDialog open={closeDialog} title="关闭订单" message={`确认关闭订单 #${order.order_id}？`} confirmLabel="关闭" danger requireReason reasonLabel="关闭原因" onConfirm={r => closeMutation.mutate(r || '')} onCancel={() => setCloseDialog(false)} />
     </div>
   );
 }

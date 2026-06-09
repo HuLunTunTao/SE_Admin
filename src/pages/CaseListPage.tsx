@@ -25,12 +25,32 @@ export default function CaseListPage() {
     <div>
       <PageHeader title="案件中心" description="处理邮箱申诉、商品举报和订单争议" />
       <div className="flex gap-1 mb-5">
-        {tabs.map(t => <button key={t.type} onClick={() => setType(t.type)} className={`px-5 py-2 border rounded-sm text-sm cursor-pointer font-${caseType === t.type ? 'semibold' : 'normal'} ${caseType === t.type ? 'bg-cau-green-wash text-cau-green border-cau-green' : 'bg-transparent text-ink-secondary border-border-hairline'}`}>{t.label}</button>)}
+        {tabs.map(t => <button key={t.type} onClick={() => setType(t.type)} className={`px-5 py-2 border rounded-sm text-sm cursor-pointer ${caseType === t.type ? 'bg-cau-green-wash text-cau-green border-cau-green font-semibold' : 'bg-transparent text-ink-secondary border-border-hairline'}`}>{t.label}</button>)}
       </div>
       <div className="bg-paper-surface border border-border-hairline rounded-sm">
-        {caseType === 'appeal' && (appeals.data?.items?.length ? appeals.data.items.map(a => <div key={a.id} className="flex items-center gap-4 px-4 py-3 border-b border-border-hairline"><StatusBadge status={a.status} /><Link to={`/cases/appeals/${a.id}?from=${encodeURIComponent(from)}`} className="text-cau-green flex-1">{a.user_nickname} — {a.email}</Link><span className="text-[13px] text-ink-muted max-w-[200px] truncate">{a.description}</span><span className="text-xs text-ink-muted">{formatUnixSeconds(a.created_at)}</span></div>) : <div className="p-10 text-center text-ink-muted">暂无待处理申诉</div>)}
-        {caseType === 'report' && (reports.data?.items?.length ? reports.data.items.map(r => <div key={r.id} className="flex items-center gap-4 px-4 py-3 border-b border-border-hairline"><StatusBadge status={r.status} /><Link to={`/cases/reports/${r.id}?from=${encodeURIComponent(from)}`} className="text-cau-green flex-1">{r.reporter_nickname} 举报 {r.item_name}</Link><span className="text-[13px] text-ink-muted">{r.reason}</span><span className="text-xs text-ink-muted">{formatUnixSeconds(r.created_at)}</span></div>) : <div className="p-10 text-center text-ink-muted">暂无待处理举报</div>)}
-        {caseType === 'dispute' && (disputes.data?.items?.length ? disputes.data.items.map(o => <div key={o.id} className="flex items-center gap-4 px-4 py-3 border-b border-border-hairline"><StatusBadge status={o.status} /><Link to={`/cases/disputes/${o.id}?from=${encodeURIComponent(from)}`} className="text-cau-green flex-1">#{o.id} {o.buyer_nickname} ↔ {o.seller_nickname}</Link><span className="text-[13px] text-ink-secondary">{o.item_name}</span><span className="text-xs text-ink-muted">{formatUnixSeconds(o.created_at)}</span></div>) : <div className="p-10 text-center text-ink-muted">暂无争议订单</div>)}
+        {caseType === 'appeal' && (appeals.data?.list?.length ? appeals.data.list.map(a => (
+          <div key={a.appeal_id} className="flex items-center gap-4 px-4 py-3 border-b border-border-hairline">
+            <StatusBadge status={a.status} />
+            <Link to={`/cases/appeals/${a.appeal_id}?from=${encodeURIComponent(from)}`} className="text-cau-green flex-1">{a.user_nickname} — {a.email}</Link>
+            <span className="text-xs text-ink-muted">{formatUnixSeconds(a.created_at)}</span>
+          </div>
+        )) : <div className="p-10 text-center text-ink-muted">暂无待处理申诉</div>)}
+        {caseType === 'report' && (reports.data?.list?.length ? reports.data.list.map(r => (
+          <div key={r.report_id} className="flex items-center gap-4 px-4 py-3 border-b border-border-hairline">
+            <StatusBadge status={r.status} />
+            <Link to={`/cases/reports/${r.report_id}?from=${encodeURIComponent(from)}`} className="text-cau-green flex-1">{r.reporter_nickname} 举报 {r.item_name}</Link>
+            <span className="text-[13px] text-ink-muted">{r.reason}</span>
+            <span className="text-xs text-ink-muted">{formatUnixSeconds(r.created_at)}</span>
+          </div>
+        )) : <div className="p-10 text-center text-ink-muted">暂无待处理举报</div>)}
+        {caseType === 'dispute' && (disputes.data?.list?.length ? disputes.data.list.map(o => (
+          <div key={o.order_id} className="flex items-center gap-4 px-4 py-3 border-b border-border-hairline">
+            <StatusBadge status={o.status} />
+            <Link to={`/cases/disputes/${o.order_id}?from=${encodeURIComponent(from)}`} className="text-cau-green flex-1">#{o.order_id} 买家 #{o.buyer_id} ↔ 卖家 #{o.seller_id}</Link>
+            <span className="text-[13px] text-ink-secondary">{o.item_name}</span>
+            <span className="text-xs text-ink-muted">{formatUnixSeconds(o.created_at)}</span>
+          </div>
+        )) : <div className="p-10 text-center text-ink-muted">暂无争议订单</div>)}
       </div>
     </div>
   );

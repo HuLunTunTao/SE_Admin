@@ -38,18 +38,16 @@ export default function UserDetailPage() {
 
   return (
     <div>
-      <PageHeader title={user.nickname} description={`ID: ${user.id}`} />
+      <PageHeader title={user.nickname} description={`ID: ${user.user_id}`} />
       <div className="grid grid-cols-[2fr_1fr] gap-6 max-lg:grid-cols-1">
         <div>
           <div className="bg-paper-surface border border-border-hairline rounded-sm p-5 mb-4">
             <h3 className="text-[15px] mb-3">基本信息</h3>
             <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-              <div><span className="text-ink-muted">用户 ID:</span> {user.id}</div>
+              <div><span className="text-ink-muted">用户 ID:</span> {user.user_id}</div>
               <div><span className="text-ink-muted">状态:</span> <StatusBadge status={user.status} /></div>
               <div><span className="text-ink-muted">Open ID:</span> {user.open_id}</div>
               <div><span className="text-ink-muted">联系方式:</span> {user.contact || '未填写'}</div>
-              <div><span className="text-ink-muted">校内邮箱:</span> {user.campus_email || '未填写'}</div>
-              <div><span className="text-ink-muted">邮箱认证:</span> {user.email_verified ? '已认证' : '未认证'}</div>
               <div><span className="text-ink-muted">创建时间:</span> {formatUnixSeconds(user.created_at)}</div>
               <div><span className="text-ink-muted">最后登录:</span> {user.last_login_at ? formatUnixSeconds(user.last_login_at) : '无记录'}</div>
             </div>
@@ -59,11 +57,11 @@ export default function UserDetailPage() {
               {tabBtn('punishments', '处罚记录')}{tabBtn('items', '发布商品')}{tabBtn('orders', '相关订单')}
             </div>
             <div className="p-4">
-              {tab === 'punishments' && (punishments.data?.items.length ? (
-                <table className="w-full text-[13px]"><thead><tr className="text-ink-muted text-left"><th className="p-2">原因</th><th className="p-2">时长</th><th className="p-2">管理员</th><th className="p-2">时间</th></tr></thead><tbody>{punishments.data.items.map(p => <tr key={p.id}><td className="p-2">{p.reason}</td><td className="p-2">{p.duration_days === -1 ? '永久' : `${p.duration_days} 天`}</td><td className="p-2">#{p.admin_id}</td><td className="p-2">{formatUnixSeconds(p.created_at)}</td></tr>)}</tbody></table>
+              {tab === 'punishments' && (punishments.data?.list.length ? (
+                <table className="w-full text-[13px]"><thead><tr className="text-ink-muted text-left"><th className="p-2">原因</th><th className="p-2">时长</th><th className="p-2">管理员</th><th className="p-2">时间</th></tr></thead><tbody>{punishments.data.list.map(p => <tr key={p.punishment_id}><td className="p-2">{p.reason}</td><td className="p-2">{p.duration === -1 ? '永久' : `${p.duration} 天`}</td><td className="p-2">#{null}</td><td className="p-2">{formatUnixSeconds(p.created_at)}</td></tr>)}</tbody></table>
               ) : <p className="text-sm text-ink-muted">暂无处罚记录</p>)}
-              {tab === 'items' && (items.data?.items.length ? items.data.items.map(it => <div key={it.id} className="flex justify-between py-2 border-b border-border-hairline"><Link to={`/items/${it.id}`} className="text-cau-green">{it.name}</Link><span className="text-ink-muted">{formatPrice(it.price)} · <StatusBadge status={it.status} /></span></div>) : <p className="text-sm text-ink-muted">暂无商品</p>)}
-              {tab === 'orders' && (orders.data?.items.length ? orders.data.items.map(o => <div key={o.id} className="flex justify-between py-2 border-b border-border-hairline"><Link to={`/orders/${o.id}`} className="text-cau-green">#{o.id} {o.item_name}</Link><span className="text-ink-muted">{formatPrice(o.amount)} · <StatusBadge status={o.status} /></span></div>) : <p className="text-sm text-ink-muted">暂无订单</p>)}
+              {tab === 'items' && (items.data?.list.length ? items.data.list.map(it => <div key={it.item_id} className="flex justify-between py-2 border-b border-border-hairline"><Link to={`/items/${it.item_id}`} className="text-cau-green">{it.name}</Link><span className="text-ink-muted">{formatPrice(it.price)} · <StatusBadge status={it.status} /></span></div>) : <p className="text-sm text-ink-muted">暂无商品</p>)}
+              {tab === 'orders' && (orders.data?.list.length ? orders.data.list.map(o => <div key={o.order_id} className="flex justify-between py-2 border-b border-border-hairline"><Link to={`/orders/${o.order_id}`} className="text-cau-green">#{o.order_id} {o.item_name}</Link><span className="text-ink-muted">{formatPrice(o.price)} · <StatusBadge status={o.status} /></span></div>) : <p className="text-sm text-ink-muted">暂无订单</p>)}
             </div>
           </div>
         </div>

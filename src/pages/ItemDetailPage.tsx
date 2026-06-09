@@ -45,7 +45,7 @@ export default function ItemDetailPage() {
 
   return (
     <div>
-      <PageHeader title={item.name} description={`ID: ${item.id}`}
+      <PageHeader title={item.name} description={`ID: ${item.item_id}`}
         actions={<div className="flex gap-2">{from && <Link to={from} className="px-3 py-1 border border-border-hairline rounded-sm text-[13px] text-ink-secondary no-underline">← 返回列表</Link>}<button className="px-3 py-1 border border-border-hairline rounded-sm text-[13px] text-ink-secondary cursor-pointer" onClick={() => refetch()}>刷新</button></div>} />
 
       <div className="grid grid-cols-[2fr_1fr] gap-6 max-lg:grid-cols-1">
@@ -66,9 +66,9 @@ export default function ItemDetailPage() {
 
         <div className="bg-paper-surface border border-border-hairline rounded-sm p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-1"><StatusBadge status={item.status} /><div className="font-serif text-2xl font-bold mt-1">{formatPrice(item.price)}</div></div>
-          <div className="flex flex-col gap-1"><span className="text-xs text-ink-muted uppercase tracking-wider">卖家</span><Link to={`/users/${item.seller_id}`} className="text-cau-green text-sm">{item.seller_nickname}</Link></div>
+          <div className="flex flex-col gap-1"><span className="text-xs text-ink-muted uppercase tracking-wider">卖家</span><Link to={`/users/${item.seller_id}`} className="text-cau-green text-sm">{`卖家 #${item.seller_id}`}</Link></div>
           <div className="flex flex-col gap-1"><span className="text-xs text-ink-muted uppercase tracking-wider">创建时间</span><span className="text-sm">{formatUnixSeconds(item.created_at)}</span></div>
-          {item.reviewed_by && <div className="flex flex-col gap-1"><span className="text-xs text-ink-muted uppercase tracking-wider">审核管理员</span><span className="text-sm">#{item.reviewed_by}</span></div>}
+          {item.reviewed_by_admin_id && <div className="flex flex-col gap-1"><span className="text-xs text-ink-muted uppercase tracking-wider">审核管理员</span><span className="text-sm">#{item.reviewed_by_admin_id}</span></div>}
 
           <div className="flex flex-col gap-2 pt-3 border-t border-border-hairline">
             {item.status === 'pending_review' && (<>

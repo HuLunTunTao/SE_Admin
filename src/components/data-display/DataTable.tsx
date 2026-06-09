@@ -22,7 +22,7 @@ interface DataTableProps<T> {
   };
 }
 
-export function DataTable<T extends { id?: number | string }>({
+export function DataTable<T>({
   columns, data, loading, error, onRetry, emptyText = '暂无数据', pagination,
 }: DataTableProps<T>) {
   if (loading) {
@@ -73,7 +73,7 @@ export function DataTable<T extends { id?: number | string }>({
           </thead>
           <tbody>
             {data.map((row, i) => (
-              <tr key={row.id ?? i} className="hover:bg-paper-bg">
+              <tr key={i} className="hover:bg-paper-bg">
                 {columns.map((col) => (
                   <td key={col.key} className="h-12 px-4 text-sm text-ink-primary border-b border-border-hairline overflow-hidden text-ellipsis whitespace-nowrap">
                     {col.render(row)}

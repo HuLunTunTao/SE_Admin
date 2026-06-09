@@ -63,11 +63,11 @@ export default function DashboardPage() {
 
       <div>
         <h2 className="font-serif text-lg text-ink-primary mb-3">最近操作日志</h2>
-        {recentLogs.data && recentLogs.data.items.length > 0 ? (
+        {recentLogs.data && recentLogs.data.list.length > 0 ? (
           <div className="bg-paper-surface border border-border-hairline rounded-sm">
-            {recentLogs.data.items.map((log) => (
-              <div key={log.id} className="flex items-center gap-4 px-4 py-2.5 border-b border-border-hairline text-[13px] last:border-b-0">
-                <span className="text-cau-green font-medium min-w-20">{log.action}</span>
+            {recentLogs.data.list.map((log) => (
+              <div key={log.log_id} className="flex items-center gap-4 px-4 py-2.5 border-b border-border-hairline text-[13px] last:border-b-0">
+                <span className="text-cau-green font-medium min-w-20">{log.operation}</span>
                 <span className="text-ink-secondary flex-1">{log.target_type} #{log.target_id}</span>
                 <span className="text-ink-muted">管理员 #{log.admin_id}</span>
                 <span className="text-ink-muted text-xs whitespace-nowrap">{formatUnixSeconds(log.created_at)}</span>

@@ -7,15 +7,15 @@ import { DataTable } from '@/components/data-display/DataTable';
 import { StatusBadge } from '@/components/data-display/StatusBadge';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { formatUnixSeconds, formatPrice } from '@/utils/format';
-import type { AdminOrderDTO } from '@/api/types';
+import type { OrderListItem } from '@/api/types';
 import type { Column } from '@/components/data-display/DataTable';
 
-const COLUMNS: Column<AdminOrderDTO>[] = [
-  { key: 'id', header: '订单', render: r => <Link to={`/orders/${r.id}`} className="text-cau-green">#{r.id}</Link> },
+const COLUMNS: Column<OrderListItem>[] = [
+  { key: 'id', header: '订单', render: r => <Link to={`/orders/${r.order_id}`} className="text-cau-green">#{r.order_id}</Link> },
   { key: 'item', header: '商品', render: r => r.item_name },
-  { key: 'buyer', header: '买家', render: r => r.buyer_nickname },
-  { key: 'seller', header: '卖家', render: r => r.seller_nickname },
-  { key: 'amount', header: '金额', render: r => formatPrice(r.amount) },
+  { key: 'buyer', header: '买家', render: r => <span className="text-ink-muted">#{r.buyer_id}</span> },
+  { key: 'seller', header: '卖家', render: r => <span className="text-ink-muted">#{r.seller_id}</span> },
+  { key: 'price', header: '金额', render: r => formatPrice(r.price) },
   { key: 'status', header: '状态', render: r => <StatusBadge status={r.status} /> },
   { key: 'created', header: '创建时间', render: r => formatUnixSeconds(r.created_at) },
 ];
@@ -46,7 +46,7 @@ export default function OrderListPage() {
         <input className="h-9 px-3 border border-border-hairline rounded-sm text-sm bg-paper-bright flex-1 max-w-80 focus:outline-none focus:border-cau-green" placeholder="搜索订单…" value={kw} onChange={e => setKw(e.target.value)} onKeyDown={e => e.key === 'Enter' && updateParams({ keyword: kw })} />
         <button className="px-4 h-9 bg-cau-green text-white rounded-sm text-[13px] cursor-pointer" onClick={() => updateParams({ keyword: kw })}>搜索</button>
       </div>
-      <DataTable columns={COLUMNS} data={data?.items} loading={isLoading} error={error ? '加载失败' : null} onRetry={() => refetch()}
+      <DataTable columns={COLUMNS} data={data?.list} loading={isLoading} error={error ? '加载失败' : null} onRetry={() => refetch()}
         pagination={data ? { page, pageSize: 20, total: data.pagination.total, onPageChange: p => updateParams({ page: String(p) }) } : undefined} />
     </div>
   );

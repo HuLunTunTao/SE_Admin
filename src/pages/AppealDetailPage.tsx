@@ -29,7 +29,7 @@ export default function AppealDetailPage() {
 
   return (
     <div>
-      <PageHeader title={`申诉 #${appeal.id}`} />
+      <PageHeader title={`申诉 #${appeal.appeal_id}`} />
       <div className="grid grid-cols-[2fr_1fr] gap-6 max-lg:grid-cols-1">
         <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
           <StatusBadge status={appeal.status} />
@@ -49,7 +49,7 @@ export default function AppealDetailPage() {
               <button onClick={() => setDialog({ type: 'reject' })} className="h-9 border border-danger bg-transparent text-danger rounded-sm text-sm cursor-pointer">驳回</button>
             </div>
           ) : <p className="text-sm text-ink-muted">已处理</p>}
-          {appeal.handled_by && <div className="mt-4 text-[13px] text-ink-muted"><div>处理人: #{appeal.handled_by}</div>{appeal.admin_note && <div>备注: {appeal.admin_note}</div>}<div>时间: {appeal.handled_at ? formatUnixSeconds(appeal.handled_at) : '—'}</div></div>}
+          {appeal.handled_by_admin_id && <div className="mt-4 text-[13px] text-ink-muted"><div>处理人: #{appeal.handled_by_admin_id}</div>{appeal.admin_note && <div>备注: {appeal.admin_note}</div>}<div>时间: {appeal.handled_at ? formatUnixSeconds(appeal.handled_at) : '—'}</div></div>}
         </div>
       </div>
 

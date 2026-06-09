@@ -29,7 +29,7 @@ export default function ReportDetailPage() {
 
   return (
     <div>
-      <PageHeader title={`举报 #${report.id}`} />
+      <PageHeader title={`举报 #${report.report_id}`} />
       <div className="grid grid-cols-[2fr_1fr] gap-6 max-lg:grid-cols-1">
         <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
           <StatusBadge status={report.status} />
@@ -42,7 +42,7 @@ export default function ReportDetailPage() {
         <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
           <h3 className="text-[15px] mb-3">处理操作</h3>
           {report.status === 'pending' ? <div className="flex flex-col gap-2"><button onClick={() => setDialog({ type: 'accept' })} className="h-9 bg-cau-green text-white rounded-sm text-sm cursor-pointer">采纳</button><button onClick={() => setDialog({ type: 'reject' })} className="h-9 border border-danger bg-transparent text-danger rounded-sm text-sm cursor-pointer">驳回</button></div> : <p className="text-sm text-ink-muted">已处理</p>}
-          {report.handled_by && <div className="mt-4 text-[13px] text-ink-muted"><div>处理人: #{report.handled_by}</div>{report.handle_note && <div>备注: {report.handle_note}</div>}<div>时间: {report.handled_at ? formatUnixSeconds(report.handled_at) : '—'}</div></div>}
+          {report.handled_by_admin_id && <div className="mt-4 text-[13px] text-ink-muted"><div>处理人: #{report.handled_by_admin_id}</div>{report.admin_note && <div>备注: {report.admin_note}</div>}<div>时间: {report.handled_at ? formatUnixSeconds(report.handled_at) : '—'}</div></div>}
         </div>
       </div>
 

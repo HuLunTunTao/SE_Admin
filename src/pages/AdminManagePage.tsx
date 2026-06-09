@@ -50,7 +50,7 @@ export default function AdminManagePage() {
           {profile && (
             <div className="text-sm">
               <div><span className="text-ink-muted">用户名:</span> {profile.username}</div>
-              <div><span className="text-ink-muted">ID:</span> {profile.id}</div>
+              <div><span className="text-ink-muted">ID:</span> {profile.admin_id}</div>
               <div><span className="text-ink-muted">创建时间:</span> {new Date(profile.created_at * 1000).toLocaleDateString('zh-CN')}</div>
             </div>
           )}
@@ -82,9 +82,9 @@ export default function AdminManagePage() {
           <div className="flex flex-col gap-3">
             <label className="text-[13px] text-ink-secondary">按 ID 删除管理员（不可逆）</label>
             <input className="h-9 px-3 border border-border-hairline rounded-sm text-sm bg-paper-bright focus:outline-none focus:border-cau-green" placeholder="管理员 ID" value={deleteId} onChange={e => setDeleteId(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (deleteId && String(profile?.id) !== deleteId) setDeleteConfirm(true); else if (String(profile?.id) === deleteId) showToast('不能删除当前管理员', 'error'); } }} />
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (deleteId && String(profile?.admin_id) !== deleteId) setDeleteConfirm(true); else if (String(profile?.admin_id) === deleteId) showToast('不能删除当前管理员', 'error'); } }} />
             <button className="h-9 border border-danger bg-transparent text-danger rounded-sm text-sm cursor-pointer hover:bg-danger hover:text-white disabled:opacity-50" disabled={!deleteId || deleteMutation.isPending}
-              onClick={() => { if (String(profile?.id) === deleteId) showToast('不能删除当前管理员', 'error'); else setDeleteConfirm(true); }}>{deleteMutation.isPending ? '删除中…' : '删除管理员'}</button>
+              onClick={() => { if (String(profile?.admin_id) === deleteId) showToast('不能删除当前管理员', 'error'); else setDeleteConfirm(true); }}>{deleteMutation.isPending ? '删除中…' : '删除管理员'}</button>
           </div>
         </div>
       </div>

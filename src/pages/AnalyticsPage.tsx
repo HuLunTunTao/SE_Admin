@@ -54,8 +54,8 @@ export default function AnalyticsPage() {
           {trends.data && trends.data.length > 0 ? (
             <div className="space-y-1">
               {trends.data.map((p) => (
-                <div key={p.date} className="flex justify-between items-center py-1 px-2 hover:bg-paper-bg rounded">
-                  <span className="text-sm text-ink-muted">{p.date}</span>
+                <div key={p.ts} className="flex justify-between items-center py-1 px-2 hover:bg-paper-bg rounded">
+                  <span className="text-sm text-ink-muted">{p.ts}</span>
                   <span className="text-sm text-ink-primary font-medium">{p.value}</span>
                 </div>
               ))}
@@ -69,7 +69,7 @@ export default function AnalyticsPage() {
               {categories.data.map((c) => (
                 <div key={c.category || 'uncategorized'} className="flex justify-between items-center py-1 px-2 hover:bg-paper-bg rounded">
                   <span className="text-sm text-ink-secondary">{c.category || '未分类'}</span>
-                  <span className="text-sm text-ink-primary font-medium">{c.count}</span>
+                  <span className="text-sm text-ink-primary font-medium">{c.item_count}</span>
                 </div>
               ))}
             </div>

@@ -8,17 +8,17 @@ import { StatusBadge } from '@/components/data-display/StatusBadge';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useToast } from '@/components/feedback/useToast';
 import { formatUnixSeconds } from '@/utils/format';
-import type { AdminUserDTO } from '@/api/types';
+import type { UserListItem } from '@/api/types';
 import type { Column } from '@/components/data-display/DataTable';
 
 const STATUS_OPTIONS = [
   { value: '', label: '全部' }, { value: 'active', label: '正常' }, { value: 'banned', label: '封禁' },
 ];
-const COLUMNS: Column<AdminUserDTO>[] = [
-  { key: 'nickname', header: '用户', render: (r) => <Link to={`/users/${r.id}`} className="text-cau-green">{r.nickname}</Link> },
+const COLUMNS: Column<UserListItem>[] = [
+  { key: 'nickname', header: '用户', render: (r) => <Link to={`/users/${r.user_id}`} className="text-cau-green">{r.nickname}</Link> },
   { key: 'status', header: '状态', render: (r) => <StatusBadge status={r.status} /> },
   { key: 'created', header: '创建时间', render: (r) => formatUnixSeconds(r.created_at) },
-  { key: 'action', header: '操作', render: (r) => <Link to={`/users/${r.id}`} className="text-cau-green">查看详情</Link> },
+  { key: 'action', header: '操作', render: (r) => <Link to={`/users/${r.user_id}`} className="text-cau-green">查看详情</Link> },
 ];
 
 export default function UserListPage() {
@@ -57,7 +57,7 @@ export default function UserListPage() {
           <button className="px-4 h-9 bg-cau-green text-white rounded-sm text-[13px] cursor-pointer" onClick={() => updateParams({ keyword: kw })}>搜索</button>
         </div>
       </div>
-      <DataTable columns={COLUMNS} data={data?.items} loading={isLoading} error={error ? '加载失败' : null} onRetry={() => refetch()}
+      <DataTable columns={COLUMNS} data={data?.list} loading={isLoading} error={error ? '加载失败' : null} onRetry={() => refetch()}
         pagination={data ? { page, pageSize: 20, total: data.pagination.total, onPageChange: p => updateParams({ page: String(p) }) } : undefined} />
     </div>
   );
