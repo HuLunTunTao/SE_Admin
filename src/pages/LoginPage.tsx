@@ -19,15 +19,10 @@ export default function LoginPage() {
     if (!username.trim() || !password) { setError('请输入用户名和密码'); return; }
     setError(''); setLoading(true);
     try {
-      const loginResult = await loginAdmin(username, password);
-      console.debug('[LoginPage] loginAdmin result:', loginResult);
-      const token = loginResult.data.token;
-      console.debug('[LoginPage] extracted token:', token?.substring(0, 30) + '...');
-      try {
-        await login(token);
-        try { await getAdminProfile(); navigate(from, { replace: true }); }
-        catch { navigate('/setup/bootstrap', { replace: true }); }
-      } catch { setError('登录处理失败'); }
+      const { data: { jwt, expires_in } } = await loginAdmin(username, password);
+      await login(jwt, expires_in);
+      try { await getAdminProfile(); navigate(from, { replace: true }); }
+      catch { navigate('/setup/bootstrap', { replace: true }); }
     } catch (err) {
       const apiErr = err as ApiError;
       if (apiErr.message === 'unauthorized') setError('用户名或密码错误');

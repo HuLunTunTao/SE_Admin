@@ -21,7 +21,7 @@ import type {
 
 // ---- Auth ----
 export async function loginAdmin(username: string, password: string) {
-  return apiPost<{ token: string }>('/admin/login', { username, password });
+  return apiPost<{ jwt: string; expires_in: number }>('/admin/login', { username, password });
 }
 
 export async function logoutAdmin() {

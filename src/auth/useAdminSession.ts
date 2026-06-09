@@ -7,7 +7,7 @@ export interface AdminSessionContextValue {
   bootstrapMode: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (token: string) => Promise<void>;
+  login: (token: string, expiresIn?: number) => Promise<void>;
   logout: () => Promise<void>;
   setBootstrapMode: (v: boolean) => void;
   updateProfile: (p: AdminProfile) => void;
