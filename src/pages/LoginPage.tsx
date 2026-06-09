@@ -41,7 +41,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <label className="text-[13px] text-ink-secondary" htmlFor="username">用户名</label>
-            <input id="username" className="h-10 px-3 border border-border-hairline rounded-sm text-sm bg-paper-bright focus:outline-none focus:border-cau-green" type="text" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus autoComplete="username" />
+            <input id="username" className="h-10 px-3 border border-border-hairline rounded-sm text-sm bg-paper-bright focus:outline-none focus:border-cau-green" type="text" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[13px] text-ink-secondary" htmlFor="password">密码</label>

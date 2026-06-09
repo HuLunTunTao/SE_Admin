@@ -22,7 +22,3 @@ export function clearSession(): void {
   sessionStorage.removeItem(SESSION_KEY);
   sessionStorage.removeItem(SESSION_EXPIRY_KEY);
 }
-
-export function hasToken(): boolean {
-  return getStoredToken() !== null;
-}

@@ -35,7 +35,7 @@ export default function AppealDetailPage() {
           <StatusBadge status={appeal.status} />
           <h3 className="text-[15px] mt-3 mb-2">申诉内容</h3>
           <p className="text-sm text-ink-secondary leading-relaxed">{appeal.description}</p>
-          {appeal.evidence_images?.length > 0 && <div className="flex gap-2 flex-wrap mt-4">{appeal.evidence_images.map((img, i) => <img key={i} src={resolveMediaUrl(img)} alt={`证据 ${i + 1}`} className="w-40 h-40 object-cover rounded-sm border border-border-hairline" />)}</div>}
+          {appeal.evidence_images?.length > 0 && <div className="flex gap-2 flex-wrap mt-4">{appeal.evidence_images.map((img, i) => <img key={img} src={resolveMediaUrl(img)} alt={`证据 ${i + 1}`} className="w-40 h-40 object-cover rounded-sm border border-border-hairline" />)}</div>}
           <div className="text-[13px] text-ink-muted mt-4">
             <div>用户: <Link to={`/users/${appeal.user_id}`} className="text-cau-green">{appeal.user_nickname}</Link></div>
             <div>邮箱: {appeal.email}</div>

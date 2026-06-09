@@ -61,7 +61,7 @@ export default function LogListPage() {
         {isLoading ? <div className="p-10 text-center text-ink-muted">加载中…</div> :
           data?.items?.length ? data.items.map(log => (
             <div key={log.id} className="border-b border-border-hairline last:border-b-0">
-              <div className="flex gap-4 px-4 py-2.5 text-[13px] items-center cursor-pointer" onClick={() => setExpanded(expanded === log.id ? null : log.id)}>
+              <div role="button" tabIndex={0} className="flex gap-4 px-4 py-2.5 text-[13px] items-center cursor-pointer" onClick={() => setExpanded(expanded === log.id ? null : log.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(expanded === log.id ? null : log.id); } }}>
                 <span className="text-cau-green font-medium min-w-[100px]">{log.action}</span>
                 <span className="text-ink-secondary flex-1">
                   管理员 #{log.admin_id}

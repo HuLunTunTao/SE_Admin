@@ -39,8 +39,8 @@ export default function AnalyticsPage() {
           { icon: Package, label: '新增商品', value: overview.data?.new_items },
           { icon: ShoppingCart, label: '完成订单', value: overview.data?.completed_orders },
           { icon: DollarSign, label: 'GMV', value: overview.data ? formatMoney(overview.data.gmv) : '—' },
-        ].map((s, i) => (
-          <div key={i} className="bg-paper-surface border border-border-hairline rounded-sm p-5 flex flex-col gap-1">
+        ].map((s) => (
+          <div key={s.label} className="bg-paper-surface border border-border-hairline rounded-sm p-5 flex flex-col gap-1">
             <s.icon size={20} className="text-ink-muted" />
             <div className="font-serif text-[28px] font-bold text-ink-primary">{s.value ?? '—'}</div>
             <div className="text-[13px] text-ink-muted">{s.label}</div>
@@ -53,8 +53,8 @@ export default function AnalyticsPage() {
           <h3 className="text-[15px] mb-4">趋势（新增用户）</h3>
           {trends.data && trends.data.length > 0 ? (
             <div className="space-y-1">
-              {trends.data.map((p, i) => (
-                <div key={i} className="flex justify-between items-center py-1 px-2 hover:bg-paper-bg rounded">
+              {trends.data.map((p) => (
+                <div key={p.date} className="flex justify-between items-center py-1 px-2 hover:bg-paper-bg rounded">
                   <span className="text-sm text-ink-muted">{p.date}</span>
                   <span className="text-sm text-ink-primary font-medium">{p.value}</span>
                 </div>
@@ -66,8 +66,8 @@ export default function AnalyticsPage() {
           <h3 className="text-[15px] mb-4">热门分类</h3>
           {categories.data && categories.data.length > 0 ? (
             <div className="space-y-1">
-              {categories.data.map((c, i) => (
-                <div key={i} className="flex justify-between items-center py-1 px-2 hover:bg-paper-bg rounded">
+              {categories.data.map((c) => (
+                <div key={c.category || 'uncategorized'} className="flex justify-between items-center py-1 px-2 hover:bg-paper-bg rounded">
                   <span className="text-sm text-ink-secondary">{c.category || '未分类'}</span>
                   <span className="text-sm text-ink-primary font-medium">{c.count}</span>
                 </div>

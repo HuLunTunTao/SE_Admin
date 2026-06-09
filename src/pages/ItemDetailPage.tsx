@@ -52,7 +52,7 @@ export default function ItemDetailPage() {
         <div>
           {item.images?.length > 0 && (
             <div className="flex gap-2 flex-wrap mb-4">
-              {item.images.map((img, i) => <img key={i} src={resolveMediaUrl(img)} alt={`${item.name} ${i + 1}`} className="w-[200px] h-[200px] object-cover rounded-sm border border-border-hairline bg-paper-bg" />)}
+              {item.images.map((img, i) => <img key={img} src={resolveMediaUrl(img)} alt={`${item.name} ${i + 1}`} className="w-[200px] h-[200px] object-cover rounded-sm border border-border-hairline bg-paper-bg" />)}
             </div>
           )}
           <div className="mb-4">

@@ -34,8 +34,8 @@ export default function DashboardPage() {
           { icon: Package, value: overview.data?.new_items, label: '新增商品' },
           { icon: ShoppingCart, value: overview.data?.completed_orders, label: '完成订单' },
           { icon: DollarSign, value: overview.data ? formatMoney(overview.data.gmv) : '—', label: 'GMV' },
-        ].map((s, i) => (
-          <div key={i} className="bg-paper-surface border border-border-hairline rounded-sm p-5 flex flex-col gap-1">
+        ].map((s) => (
+          <div key={s.label} className="bg-paper-surface border border-border-hairline rounded-sm p-5 flex flex-col gap-1">
             <s.icon size={20} className="text-ink-muted" />
             <div className="font-serif text-[28px] font-bold text-ink-primary">{s.value ?? '—'}</div>
             <div className="text-[13px] text-ink-muted">{s.label}</div>
@@ -51,8 +51,8 @@ export default function DashboardPage() {
             { to: '/cases?type=appeal&status=pending', label: '待处理邮箱申诉', count: pendingAppeals.data?.pagination.total, icon: Mail, c: 'text-cau-gold' },
             { to: '/cases?type=report&status=pending', label: '待处理商品举报', count: pendingReports.data?.pagination.total, icon: FileText, c: 'text-cau-gold' },
             { to: '/cases?type=dispute&status=disputed', label: '争议订单', count: disputed.data?.pagination.total, icon: AlertTriangle, c: 'text-danger' },
-          ].map((t, i) => (
-            <Link key={i} to={t.to} className="bg-paper-surface border border-border-hairline rounded-sm p-4 flex items-center gap-2.5 hover:border-cau-green no-underline">
+          ].map((t) => (
+            <Link key={t.to} to={t.to} className="bg-paper-surface border border-border-hairline rounded-sm p-4 flex items-center gap-2.5 hover:border-cau-green no-underline">
               <t.icon size={18} className={`${t.c} shrink-0`} />
               <span className="text-sm text-ink-secondary flex-1">{t.label}</span>
               <span className="text-xl font-bold text-ink-primary">{t.count ?? '—'}</span>

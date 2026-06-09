@@ -34,7 +34,7 @@ export function ConfirmDialog({
   const canConfirm = !requireReason || reason.trim().length > 0;
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50" onClick={onCancel}>
+    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50" role="presentation" onClick={onCancel}>
       <div className="bg-paper-surface border border-border-hairline rounded-sm p-6 max-w-md w-[90%] shadow-lg" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="text-base font-semibold mb-2 text-ink-primary">{title}</div>
         <div className="text-sm text-ink-secondary mb-4 leading-relaxed">{message}</div>

@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiGetRaw } from './client';
+import { apiGet, apiPost } from './client';
 import type {
   AdminProfile,
   PaginatedResponse,
@@ -187,7 +187,4 @@ export async function getCategories(start_date: string, end_date: string, limit?
   return apiGet<CategoryStat[]>('/admin/statistics/categories', { start_date, end_date, limit });
 }
 
-// ---- Diagnostics ----
-export async function adminTest() {
-  return apiGetRaw('/admin/test');
-}
+// Diagnostics (admin test) is in diagnostics-api.ts

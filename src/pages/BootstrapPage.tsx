@@ -42,7 +42,7 @@ export default function BootstrapPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <div className="flex flex-col gap-1">
             <label className="text-[13px] text-ink-secondary" htmlFor="username">用户名</label>
-            <input id="username" className="h-10 px-3 border border-border-hairline rounded-sm text-sm bg-paper-bright focus:outline-none focus:border-cau-green" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
+            <input id="username" className="h-10 px-3 border border-border-hairline rounded-sm text-sm bg-paper-bright focus:outline-none focus:border-cau-green" value={username} onChange={(e) => setUsername(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[13px] text-ink-secondary" htmlFor="password">密码</label>

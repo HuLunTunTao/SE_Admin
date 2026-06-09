@@ -43,8 +43,7 @@ export async function loadConfig(): Promise<AppConfig> {
   return config;
 }
 
-/** 同步获取已加载的配置（需先 await loadConfig()） */
-export function getConfig(): AppConfig {
+function getConfig(): AppConfig {
   return cachedConfig ?? DEFAULT_CONFIG;
 }
 
