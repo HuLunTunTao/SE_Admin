@@ -43,6 +43,9 @@ async function request<T>(
     const token = tokenAccessor();
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
+      console.debug(`[API] ${method} ${path} — token: ${token.substring(0, 20)}...`);
+    } else {
+      console.debug(`[API] ${method} ${path} — no token`);
     }
   }
 
