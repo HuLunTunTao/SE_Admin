@@ -25,7 +25,7 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setTokenAccessor(() => tokenRef.current);
     setOnUnauthorized(() => {
-      // Don't clear token during login flow
+      console.debug('[Session] onUnauthorized called, loginInProgress:', loginInProgress.current);
       if (loginInProgress.current) return;
       clearSession();
       setToken(null);
@@ -62,14 +62,17 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
   }, [setToken]);
 
   const login = useCallback(async (newToken: string) => {
+    console.debug('[Session] login called, token:', newToken?.substring(0, 30) + '...');
     storeToken(newToken);
     setToken(newToken);
+    console.debug('[Session] after setToken, tokenRef.current:', tokenRef.current?.substring(0, 30) + '...');
     loginInProgress.current = true;
     try {
       const { data } = await getAdminProfile();
       setProfile(data);
       setBootstrapMode(false);
-    } catch {
+    } catch (err) {
+      console.debug('[Session] getAdminProfile failed:', err);
       setBootstrapMode(true);
     } finally {
       loginInProgress.current = false;

@@ -19,7 +19,10 @@ export default function LoginPage() {
     if (!username.trim() || !password) { setError('请输入用户名和密码'); return; }
     setError(''); setLoading(true);
     try {
-      const { data: { token } } = await loginAdmin(username, password);
+      const loginResult = await loginAdmin(username, password);
+      console.debug('[LoginPage] loginAdmin result:', loginResult);
+      const token = loginResult.data.token;
+      console.debug('[LoginPage] extracted token:', token?.substring(0, 30) + '...');
       try {
         await login(token);
         try { await getAdminProfile(); navigate(from, { replace: true }); }
