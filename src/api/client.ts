@@ -67,16 +67,18 @@ async function request<T>(
     onUnauthorized();
   }
 
-  // Parse JSON envelope
+  // Parse JSON envelope — read text first so we can debug non-JSON responses
+  const responseText = await response.text();
   let json: ApiEnvelope<T>;
   try {
-    json = await response.json();
+    json = JSON.parse(responseText) as ApiEnvelope<T>;
   } catch {
+    console.error(`[API] ${method} ${path} — non-JSON response:`, responseText.substring(0, 500));
     throw {
       http_status: response.status,
       message: 'internal_error',
       request_id: null,
-      detail: `服务器返回非 JSON 响应 (HTTP ${response.status})`,
+      detail: `服务器返回非 JSON 响应 (HTTP ${response.status}): ${responseText.substring(0, 100)}`,
     } satisfies ApiError;
   }
 
