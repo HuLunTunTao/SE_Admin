@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Configuration (actual config, the example is tracked)
+public/config.yaml
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

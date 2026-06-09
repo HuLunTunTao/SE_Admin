@@ -1,6 +1,5 @@
 import type { ApiEnvelope, ApiError } from './types';
-
-const API_BASE = '/api/v1';
+import { getApiBase } from '@/config/loader';
 
 let tokenAccessor: (() => string | null) | null = null;
 
@@ -22,7 +21,7 @@ async function request<T>(
     params?: Record<string, string | number | undefined>;
   },
 ): Promise<{ data: T; request_id: string | null }> {
-  let url = `${API_BASE}${path}`;
+  let url = `${getApiBase()}${path}`;
 
   // Build query string
   if (options?.params) {
@@ -120,7 +119,7 @@ export function apiPost<T>(
 
 // Plain text GET for non-envelope endpoints
 export async function apiGetRaw(path: string): Promise<string> {
-  const url = `${API_BASE}${path}`;
+  const url = `${getApiBase()}${path}`;
   const headers: Record<string, string> = {};
   if (tokenAccessor) {
     const token = tokenAccessor();
@@ -139,9 +138,9 @@ export async function apiGetRaw(path: string): Promise<string> {
   return res.text();
 }
 
-// Special health check (no /api/v1 prefix, no envelope)
+// Special health check (no envelope)
 export async function apiGetHealth(): Promise<string> {
-  const res = await fetch('/api/v1/health');
+  const res = await fetch(`${getApiBase()}/health`);
   if (!res.ok) throw { http_status: res.status, message: 'network_error', request_id: null, detail: '后端不可达' } satisfies ApiError;
   return res.text();
 }

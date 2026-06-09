@@ -1,0 +1,11 @@
+# SE Admin 前端配置文件模板
+# 复制为 public/config.yaml 并修改，刷新浏览器即可生效，无需重新构建
+#
+# cp config.example.yaml public/config.yaml
+
+# API 基础路径
+# 同域部署（开发时 Vite proxy 或生产 Nginx 反代）:
+api_base_url: /api/v1
+
+# 跨域部署（后端在独立域名，需后端配置 CORS）:
+# api_base_url: http://your-backend:3000/api/v1
