@@ -30,7 +30,11 @@ export default function UserDetailPage() {
   const unbanMutation = useMutation({ mutationFn: () => unbanUser(userId!), onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.user(userId!) }); setUnbanDialog(false); showToast('已解封', 'success'); }, onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error') });
 
   if (isLoading) return <div className="p-10 text-ink-muted">加载中…</div>;
-  if (userError) return <div className="p-10 text-danger">加载失败: {userError instanceof Error ? userError.message : String(userError)}</div>;
+  if (userError) {
+    const err = userError as { detail?: string; message?: string; http_status?: number };
+    const msg = err.detail || err.message || JSON.stringify(userError);
+    return <div className="p-10 text-danger">加载失败: {msg}</div>;
+  }
   if (!user) return <div className="p-10 text-ink-muted">用户不存在</div>;
 
   const tabBtn = (t: typeof tab, label: string) => (
