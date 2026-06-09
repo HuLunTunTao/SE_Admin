@@ -21,7 +21,7 @@ export default function UserDetailPage() {
   const [duration, setDuration] = useState(7);
   const [tab, setTab] = useState<'punishments' | 'items' | 'orders'>('punishments');
 
-  const { data: user, isLoading } = useQuery({ queryKey: queryKeys.user(userId!), queryFn: () => getUser(userId!).then(r => r.data), enabled: !!userId });
+  const { data: user, isLoading, error: userError } = useQuery({ queryKey: queryKeys.user(userId!), queryFn: () => getUser(userId!).then(r => r.data), enabled: !!userId });
   const punishments = useQuery({ queryKey: queryKeys.userPunishments(userId!), queryFn: () => listUserPunishments(userId!, 1, 50).then(r => r.data), enabled: tab === 'punishments' && !!userId });
   const items = useQuery({ queryKey: queryKeys.userItems(userId!, {}), queryFn: () => listUserItems(userId!, { page: 1, page_size: 50 }).then(r => r.data), enabled: tab === 'items' && !!userId });
   const orders = useQuery({ queryKey: queryKeys.userOrders(userId!, {}), queryFn: () => listUserOrders(userId!, { page: 1, page_size: 50 }).then(r => r.data), enabled: tab === 'orders' && !!userId });
@@ -30,6 +30,7 @@ export default function UserDetailPage() {
   const unbanMutation = useMutation({ mutationFn: () => unbanUser(userId!), onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.user(userId!) }); setUnbanDialog(false); showToast('已解封', 'success'); }, onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error') });
 
   if (isLoading) return <div className="p-10 text-ink-muted">加载中…</div>;
+  if (userError) return <div className="p-10 text-danger">加载失败: {userError instanceof Error ? userError.message : String(userError)}</div>;
   if (!user) return <div className="p-10 text-ink-muted">用户不存在</div>;
 
   const tabBtn = (t: typeof tab, label: string) => (
