@@ -1,0 +1,48 @@
+export const queryKeys = {
+  // Dashboard
+  overview: (start: string, end: string) => ['admin', 'overview', start, end] as const,
+  pendingItems: ['admin', 'items', { status: 'pending_review', page: 1, page_size: 1 }] as const,
+  pendingAppeals: ['admin', 'appeals', { status: 'pending', page: 1, page_size: 1 }] as const,
+  pendingReports: ['admin', 'reports', { status: 'pending', page: 1, page_size: 1 }] as const,
+  disputedOrders: ['admin', 'orders', { status: 'disputed', page: 1, page_size: 1 }] as const,
+
+  // Items
+  items: (filters: Record<string, string | number | undefined>) => ['admin', 'items', filters] as const,
+  item: (id: number | string) => ['admin', 'item', String(id)] as const,
+
+  // Users
+  users: (filters: Record<string, string | number | undefined>) => ['admin', 'users', filters] as const,
+  user: (id: number | string) => ['admin', 'user', String(id)] as const,
+  userPunishments: (id: number | string) => ['admin', 'user', String(id), 'punishments'] as const,
+  userItems: (id: number | string, filters?: Record<string, string | number | undefined>) =>
+    ['admin', 'user', String(id), 'items', filters ?? {}] as const,
+  userOrders: (id: number | string, filters?: Record<string, string | number | undefined>) =>
+    ['admin', 'user', String(id), 'orders', filters ?? {}] as const,
+
+  // Orders
+  orders: (filters: Record<string, string | number | undefined>) => ['admin', 'orders', filters] as const,
+  order: (id: number | string) => ['admin', 'order', String(id)] as const,
+
+  // Reports
+  reports: (filters: Record<string, string | number | undefined>) => ['admin', 'reports', filters] as const,
+  report: (id: number | string) => ['admin', 'report', String(id)] as const,
+
+  // Appeals
+  appeals: (filters: Record<string, string | number | undefined>) => ['admin', 'appeals', filters] as const,
+  appeal: (id: number | string) => ['admin', 'appeal', String(id)] as const,
+
+  // Logs
+  logs: (filters: Record<string, string | number | undefined>) => ['admin', 'logs', filters] as const,
+
+  // Analytics
+  trends: (metric: string, granularity: string, start: string, end: string) =>
+    ['admin', 'trends', metric, granularity, start, end] as const,
+  categories: (start: string, end: string) => ['admin', 'categories', start, end] as const,
+
+  // Profile
+  profile: ['admin', 'profile'] as const,
+
+  // Diagnostics
+  health: ['health'] as const,
+  adminTest: ['admin', 'test'] as const,
+};

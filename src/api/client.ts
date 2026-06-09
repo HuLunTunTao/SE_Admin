@@ -1,0 +1,147 @@
+import type { ApiEnvelope, ApiError } from './types';
+
+const API_BASE = '/api/v1';
+
+let tokenAccessor: (() => string | null) | null = null;
+
+export function setTokenAccessor(fn: () => string | null): void {
+  tokenAccessor = fn;
+}
+
+let onUnauthorized: (() => void) | null = null;
+
+export function setOnUnauthorized(fn: () => void): void {
+  onUnauthorized = fn;
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  options?: {
+    body?: unknown;
+    params?: Record<string, string | number | undefined>;
+  },
+): Promise<{ data: T; request_id: string | null }> {
+  let url = `${API_BASE}${path}`;
+
+  // Build query string
+  if (options?.params) {
+    const searchParams = new URLSearchParams();
+    for (const [key, value] of Object.entries(options.params)) {
+      if (value !== undefined && value !== '') {
+        searchParams.set(key, String(value));
+      }
+    }
+    const qs = searchParams.toString();
+    if (qs) url += `?${qs}`;
+  }
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+
+  if (tokenAccessor) {
+    const token = tokenAccessor();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers,
+      body: options?.body ? JSON.stringify(options.body) : undefined,
+    });
+  } catch {
+    throw {
+      http_status: null,
+      message: 'network_error',
+      request_id: null,
+      detail: '网络连接失败，请检查后端服务是否运行',
+    } satisfies ApiError;
+  }
+
+  // Handle 401
+  if (response.status === 401 && onUnauthorized) {
+    onUnauthorized();
+  }
+
+  // Parse JSON envelope
+  let json: ApiEnvelope<T>;
+  try {
+    json = await response.json();
+  } catch {
+    throw {
+      http_status: response.status,
+      message: 'internal_error',
+      request_id: null,
+      detail: `服务器返回非 JSON 响应 (HTTP ${response.status})`,
+    } satisfies ApiError;
+  }
+
+  if (!response.ok || json.code !== 200) {
+    throw {
+      http_status: response.status,
+      message: mapErrorMessage(json.code, response.status),
+      request_id: json.request_id ?? null,
+      detail: json.message || '未知错误',
+    } satisfies ApiError;
+  }
+
+  return { data: json.data, request_id: json.request_id ?? null };
+}
+
+function mapErrorMessage(code: number, httpStatus: number): ApiError['message'] {
+  if (httpStatus === 401 || code === 401) return 'unauthorized';
+  if (httpStatus === 403 || code === 403) return 'forbidden';
+  if (httpStatus === 404 || code === 404) return 'not_found';
+  if (httpStatus === 409 || code === 409) return 'conflict';
+  if (httpStatus >= 500) return 'internal_error';
+  return 'internal_error';
+}
+
+// GET
+export function apiGet<T>(
+  path: string,
+  params?: Record<string, string | number | undefined>,
+): Promise<{ data: T; request_id: string | null }> {
+  return request<T>('GET', path, { params });
+}
+
+// POST
+export function apiPost<T>(
+  path: string,
+  body?: unknown,
+): Promise<{ data: T; request_id: string | null }> {
+  return request<T>('POST', path, { body });
+}
+
+// Plain text GET for non-envelope endpoints
+export async function apiGetRaw(path: string): Promise<string> {
+  const url = `${API_BASE}${path}`;
+  const headers: Record<string, string> = {};
+  if (tokenAccessor) {
+    const token = tokenAccessor();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+  }
+  const res = await fetch(url, { headers });
+  if (!res.ok) {
+    if (res.status === 401 && onUnauthorized) onUnauthorized();
+    throw {
+      http_status: res.status,
+      message: 'internal_error',
+      request_id: null,
+      detail: `HTTP ${res.status}`,
+    } satisfies ApiError;
+  }
+  return res.text();
+}
+
+// Special health check (no /api/v1 prefix, no envelope)
+export async function apiGetHealth(): Promise<string> {
+  const res = await fetch('/api/v1/health');
+  if (!res.ok) throw { http_status: res.status, message: 'network_error', request_id: null, detail: '后端不可达' } satisfies ApiError;
+  return res.text();
+}
