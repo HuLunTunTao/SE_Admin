@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAdminSession } from '@/auth/useAdminSession';
 import { bootstrapAdmin } from '@/api/admin-api';
@@ -13,7 +13,9 @@ export default function BootstrapPage() {
   const { logout, token } = useAdminSession();
   const navigate = useNavigate();
 
-  if (!token) { navigate('/login', { replace: true }); return null; }
+  useEffect(() => {
+    if (!token) navigate('/login', { replace: true });
+  }, [token, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
