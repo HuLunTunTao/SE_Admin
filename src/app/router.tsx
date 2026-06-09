@@ -22,7 +22,9 @@ const TransactionListPage = lazy(() => import('@/pages/TransactionListPage'));
 const EscrowListPage = lazy(() => import('@/pages/EscrowListPage'));
 const EscrowDetailPage = lazy(() => import('@/pages/EscrowDetailPage'));
 const ImageListPage = lazy(() => import('@/pages/ImageListPage'));
+const ImageDetailPage = lazy(() => import('@/pages/ImageDetailPage'));
 const ConversationListPage = lazy(() => import('@/pages/ConversationListPage'));
+const ConversationDetailPage = lazy(() => import('@/pages/ConversationDetailPage'));
 const LogListPage = lazy(() => import('@/pages/LogListPage'));
 const AnalyticsPage = lazy(() => import('@/pages/AnalyticsPage'));
 const AdminManagePage = lazy(() => import('@/pages/AdminManagePage'));
@@ -72,7 +74,9 @@ export function AppRouter() {
         <Route path="finance/escrows/:orderId" element={<Lazy><EscrowDetailPage /></Lazy>} />
 
         <Route path="evidence/images" element={<Lazy><ImageListPage /></Lazy>} />
+        <Route path="evidence/images/:imageId" element={<Lazy><ImageDetailPage /></Lazy>} />
         <Route path="evidence/conversations" element={<Lazy><ConversationListPage /></Lazy>} />
+        <Route path="evidence/conversations/:conversationId" element={<Lazy><ConversationDetailPage /></Lazy>} />
 
         <Route path="logs" element={<Lazy><LogListPage /></Lazy>} />
         <Route path="analytics" element={<Lazy><AnalyticsPage /></Lazy>} />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getReport, handleReport } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
@@ -13,12 +13,14 @@ import type { ApiError } from '@/api/types';
 export default function ReportDetailPage() {
   const { reportId } = useParams<{ reportId: string }>();
   const queryClient = useQueryClient(); const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
   const [dialog, setDialog] = useState<{ type: 'accept' | 'reject' } | null>(null);
+  const [processed, setProcessed] = useState(false);
 
   const { data: report, isLoading } = useQuery({ queryKey: queryKeys.report(reportId!), queryFn: () => getReport(reportId!).then(r => r.data), enabled: !!reportId });
   const handleMutation = useMutation({
     mutationFn: ({ action, note }: { action: 'accept' | 'reject'; note?: string }) => handleReport(reportId!, action, note),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.report(reportId!) }); showToast('处理成功', 'success'); setDialog(null); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.report(reportId!) }); showToast('处理成功', 'success'); setDialog(null); setProcessed(true); },
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });
 
@@ -43,6 +45,14 @@ export default function ReportDetailPage() {
           {report.handled_by && <div className="mt-4 text-[13px] text-ink-muted"><div>处理人: #{report.handled_by}</div>{report.handle_note && <div>备注: {report.handle_note}</div>}<div>时间: {report.handled_at ? formatUnixSeconds(report.handled_at) : '—'}</div></div>}
         </div>
       </div>
+
+      {processed && (
+        <div className="bg-cau-green-wash border border-cau-green rounded-sm p-4 text-center mt-6">
+          <p className="text-sm text-cau-green font-medium mb-2">✓ 处理完成</p>
+          <Link to={searchParams.get('from') || '/cases'} className="inline-block px-4 py-1.5 bg-cau-green text-white rounded-sm text-sm no-underline hover:opacity-90">← 返回案件队列</Link>
+        </div>
+      )}
+
       <ConfirmDialog open={dialog?.type === 'accept'} title="采纳举报" message="确认采纳？后端可能联动下架商品。" confirmLabel="采纳" onConfirm={() => handleMutation.mutate({ action: 'accept' })} onCancel={() => setDialog(null)} />
       <ConfirmDialog open={dialog?.type === 'reject'} title="驳回举报" message="确认驳回？" confirmLabel="驳回" danger onConfirm={() => handleMutation.mutate({ action: 'reject' })} onCancel={() => setDialog(null)} />
     </div>

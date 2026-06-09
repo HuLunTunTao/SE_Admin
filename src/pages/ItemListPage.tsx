@@ -17,20 +17,21 @@ const STATUS_OPTIONS = [
   { value: 'rejected', label: '已拒绝' }, { value: '', label: '全部' },
 ];
 
-const COLUMNS: Column<AdminItemDTO>[] = [
-  { key: 'name', header: '商品', render: (r) => <Link to={`/items/${r.id}`} className="text-cau-green">{r.name}</Link> },
-  { key: 'price', header: '价格', render: (r) => <span className="text-right">{formatPrice(r.price)}</span> },
-  { key: 'status', header: '状态', render: (r) => <StatusBadge status={r.status} /> },
-  { key: 'seller', header: '卖家', render: (r) => <Link to={`/users/${r.seller_id}`} className="text-cau-green">{r.seller_nickname}</Link> },
-  { key: 'created', header: '创建时间', render: (r) => formatUnixSeconds(r.created_at) },
-];
-
 export default function ItemListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const status = searchParams.get('status') || 'pending_review';
   const keyword = searchParams.get('keyword') || '';
   const page = Number(searchParams.get('page') || '1');
   const [kw, setKw] = useState(keyword);
+
+  const from = `/items?${searchParams.toString()}`;
+  const columns: Column<AdminItemDTO>[] = [
+    { key: 'name', header: '商品', render: (r) => <Link to={`/items/${r.id}?from=${encodeURIComponent(from)}`} className="text-cau-green">{r.name}</Link> },
+    { key: 'price', header: '价格', render: (r) => <span className="text-right">{formatPrice(r.price)}</span> },
+    { key: 'status', header: '状态', render: (r) => <StatusBadge status={r.status} /> },
+    { key: 'seller', header: '卖家', render: (r) => <Link to={`/users/${r.seller_id}`} className="text-cau-green">{r.seller_nickname}</Link> },
+    { key: 'created', header: '创建时间', render: (r) => formatUnixSeconds(r.created_at) },
+  ];
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.items({ status, keyword, page, page_size: 20 }),
@@ -63,7 +64,7 @@ export default function ItemListPage() {
           <button className="px-4 h-9 bg-cau-green text-white rounded-sm text-[13px] cursor-pointer" onClick={() => updateParams({ keyword: kw })}>搜索</button>
         </div>
       </div>
-      <DataTable columns={COLUMNS} data={data?.items} loading={isLoading} error={error ? '加载失败' : null} onRetry={() => refetch()}
+      <DataTable columns={columns} data={data?.items} loading={isLoading} error={error ? '加载失败' : null} onRetry={() => refetch()}
         pagination={data ? { page, pageSize: 20, total: data.pagination.total, onPageChange: p => updateParams({ page: String(p) }) } : undefined} />
     </div>
   );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getAppeal, handleAppeal } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
@@ -13,12 +13,14 @@ import type { ApiError } from '@/api/types';
 export default function AppealDetailPage() {
   const { appealId } = useParams<{ appealId: string }>();
   const queryClient = useQueryClient(); const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
   const [dialog, setDialog] = useState<{ type: 'approve' | 'reject' } | null>(null);
+  const [processed, setProcessed] = useState(false);
 
   const { data: appeal, isLoading } = useQuery({ queryKey: queryKeys.appeal(appealId!), queryFn: () => getAppeal(appealId!).then(r => r.data), enabled: !!appealId });
   const handleMutation = useMutation({
     mutationFn: ({ action, admin_note }: { action: 'approve' | 'reject'; admin_note?: string }) => handleAppeal(appealId!, action, admin_note),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.appeal(appealId!) }); showToast('处理成功', 'success'); setDialog(null); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.appeal(appealId!) }); showToast('处理成功', 'success'); setDialog(null); setProcessed(true); },
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });
 
@@ -50,6 +52,14 @@ export default function AppealDetailPage() {
           {appeal.handled_by && <div className="mt-4 text-[13px] text-ink-muted"><div>处理人: #{appeal.handled_by}</div>{appeal.admin_note && <div>备注: {appeal.admin_note}</div>}<div>时间: {appeal.handled_at ? formatUnixSeconds(appeal.handled_at) : '—'}</div></div>}
         </div>
       </div>
+
+      {processed && (
+        <div className="bg-cau-green-wash border border-cau-green rounded-sm p-4 text-center mt-6">
+          <p className="text-sm text-cau-green font-medium mb-2">✓ 处理完成</p>
+          <Link to={searchParams.get('from') || '/cases'} className="inline-block px-4 py-1.5 bg-cau-green text-white rounded-sm text-sm no-underline hover:opacity-90">← 返回案件队列</Link>
+        </div>
+      )}
+
       <ConfirmDialog open={dialog?.type === 'approve'} title="通过申诉" message="通过后将绑定邮箱给该用户，确认？" confirmLabel="通过" onConfirm={() => handleMutation.mutate({ action: 'approve' })} onCancel={() => setDialog(null)} />
       <ConfirmDialog open={dialog?.type === 'reject'} title="驳回申诉" message="确认驳回？" confirmLabel="驳回" danger requireReason reasonLabel="驳回备注" onConfirm={n => handleMutation.mutate({ action: 'reject', admin_note: n })} onCancel={() => setDialog(null)} />
     </div>

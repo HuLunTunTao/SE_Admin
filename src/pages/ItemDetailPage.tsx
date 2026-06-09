@@ -16,6 +16,7 @@ export default function ItemDetailPage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [dialog, setDialog] = useState<{ type: string } | null>(null);
+  const [processed, setProcessed] = useState(false);
 
   const { data: item, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.item(itemId!), queryFn: () => getItem(itemId!).then(r => r.data), enabled: !!itemId,
@@ -23,17 +24,17 @@ export default function ItemDetailPage() {
 
   const reviewMutation = useMutation({
     mutationFn: ({ action, reason }: { action: 'approve' | 'reject'; reason?: string }) => reviewItem(itemId!, action, reason),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.item(itemId!) }); queryClient.invalidateQueries({ queryKey: queryKeys.items({}) }); showToast('操作成功', 'success'); setDialog(null); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.item(itemId!) }); queryClient.invalidateQueries({ queryKey: queryKeys.items({}) }); showToast('操作成功', 'success'); setDialog(null); setProcessed(true); },
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });
   const offShelfMutation = useMutation({
     mutationFn: (reason?: string) => offShelfItem(itemId!, reason),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.item(itemId!) }); showToast('已下架', 'success'); setDialog(null); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.item(itemId!) }); showToast('已下架', 'success'); setDialog(null); setProcessed(true); },
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });
   const restoreMutation = useMutation({
     mutationFn: () => restoreItem(itemId!),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.item(itemId!) }); showToast('已恢复', 'success'); setDialog(null); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.item(itemId!) }); showToast('已恢复', 'success'); setDialog(null); setProcessed(true); },
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });
 
@@ -81,6 +82,13 @@ export default function ItemDetailPage() {
             <button className="h-8 border border-cau-gold bg-cau-gold-wash text-cau-gold rounded-sm text-[13px] cursor-pointer" onClick={() => showToast('当前功能未接入', 'warning')}>编辑商品</button>
             <button className="h-8 border border-cau-gold bg-cau-gold-wash text-cau-gold rounded-sm text-[13px] cursor-pointer" onClick={() => showToast('当前功能未接入', 'warning')}>归档商品</button>
           </div>
+
+          {processed && from && (
+            <div className="bg-cau-green-wash border border-cau-green rounded-sm p-4 text-center">
+              <p className="text-sm text-cau-green font-medium mb-2">✓ 处理完成</p>
+              <Link to={from} className="inline-block px-4 py-1.5 bg-cau-green text-white rounded-sm text-sm no-underline hover:opacity-90">← 返回队列</Link>
+            </div>
+          )}
         </div>
       </div>
 
