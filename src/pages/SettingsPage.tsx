@@ -200,6 +200,21 @@ function ReviewGovernanceSection() {
   );
 }
 
+function AiConfigCard() {
+  return (
+    <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
+      <h3 className="text-[15px] font-serif mb-2">AI 配置</h3>
+      <p className="text-[12px] text-ink-muted mb-3">管理 AI 提供商，配置 API Key、模型和视觉能力，测试连通性。</p>
+      <Link
+        to="/settings/ai-configs"
+        className="inline-block px-3 py-1 border border-cau-green rounded-sm text-[13px] text-cau-green no-underline hover:bg-cau-green-wash"
+      >
+        管理 AI 提供商 →
+      </Link>
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   return (
     <div>
@@ -207,6 +222,7 @@ export default function SettingsPage() {
         actions={<Link to="/settings/diagnostics" className="px-3 py-1 border border-cau-green rounded-sm text-[13px] text-cau-green no-underline hover:bg-cau-green-wash">系统诊断 →</Link>} />
 
       <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+        <AiConfigCard />
         <CategorySection />
         <KeywordsSection />
         <RbacSection />

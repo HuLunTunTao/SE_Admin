@@ -22,6 +22,10 @@ import type {
   OverviewStats,
   TrendPoint,
   CategoryStat,
+  AiProvider,
+  CreateAiProviderInput,
+  UpdateAiProviderInput,
+  AiProviderTestResult,
 } from './types';
 
 // ---- Auth ----
@@ -172,4 +176,26 @@ export async function getTrends(metric: string, granularity: string, start_date:
 
 export async function getCategories(start_date: string, end_date: string, limit?: number) {
   return apiGet<CategoryStat[]>('/admin/statistics/categories', { start_date, end_date, limit });
+}
+
+// ─── AI Providers ───────────────────────────────────────────────────────
+
+export async function listAiProviders() {
+  return apiGet<PaginatedResponse<AiProvider>>('/admin/ai-providers');
+}
+
+export async function createAiProvider(data: CreateAiProviderInput) {
+  return apiPost<AiProvider>('/admin/ai-providers', data);
+}
+
+export async function updateAiProvider(id: number, data: UpdateAiProviderInput) {
+  return apiPost<AiProvider>(`/admin/ai-providers/${id}`, data);
+}
+
+export async function deleteAiProvider(id: number) {
+  return apiPost<null>(`/admin/ai-providers/${id}`);
+}
+
+export async function testAiProvider(id: number) {
+  return apiPost<AiProviderTestResult>(`/admin/ai-providers/${id}/test`);
 }

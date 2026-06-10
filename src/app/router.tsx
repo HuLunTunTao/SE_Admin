@@ -30,6 +30,7 @@ const AnalyticsPage = lazy(() => import('@/pages/AnalyticsPage'));
 const AdminManagePage = lazy(() => import('@/pages/AdminManagePage'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const DiagnosticsPage = lazy(() => import('@/pages/DiagnosticsPage'));
+const AiConfigPage = lazy(() => import('@/pages/AiConfigPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 function Lazy({ children }: { children: React.ReactNode }) {
@@ -83,6 +84,7 @@ export function AppRouter() {
         <Route path="admins" element={<Lazy><AdminManagePage /></Lazy>} />
         <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
         <Route path="settings/diagnostics" element={<Lazy><DiagnosticsPage /></Lazy>} />
+        <Route path="settings/ai-configs" element={<Lazy><AiConfigPage /></Lazy>} />
       </Route>
 
       <Route path="*" element={<Lazy><NotFoundPage /></Lazy>} />

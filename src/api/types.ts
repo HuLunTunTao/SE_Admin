@@ -331,3 +331,40 @@ export interface MessageItem {
   hidden: boolean;
   created_at: number;
 }
+
+// ─── AI Provider ────────────────────────────────────────────────────────
+
+export interface AiProvider {
+  id: number;
+  name: string;
+  base_url: string;
+  model_name: string;
+  has_vision: boolean;
+  is_active: boolean;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface CreateAiProviderInput {
+  name: string;
+  api_key: string;
+  base_url: string;
+  model_name: string;
+  has_vision?: boolean;
+  is_active?: boolean;
+}
+
+export interface UpdateAiProviderInput {
+  name?: string;
+  api_key?: string;
+  base_url?: string;
+  model_name?: string;
+  has_vision?: boolean;
+  is_active?: boolean;
+}
+
+export interface AiProviderTestResult {
+  model: string;
+  latency_ms: number;
+  response: string;
+}
