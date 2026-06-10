@@ -233,3 +233,101 @@ export interface CategoryStat {
 export interface HealthResponse {
   status: string;
 }
+
+// ---- Wallet (all NOT IMPLEMENTED in backend) ----
+export interface WalletListItem {
+  user_id: number;
+  nickname: string;
+  available_balance: number;
+  frozen_balance: number;
+  status: string;
+  updated_at: number;
+}
+
+export interface WalletDetail {
+  user_id: number;
+  nickname: string;
+  available_balance: number;
+  frozen_balance: number;
+  status: string;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface TransactionListItem {
+  transaction_id: number;
+  user_id: number;
+  order_id: number | null;
+  transaction_type: string;
+  amount: number;
+  balance_after: number;
+  reason: string | null;
+  created_at: number;
+}
+
+export interface EscrowListItem {
+  escrow_id: number;
+  order_id: number;
+  buyer_id: number;
+  seller_id: number;
+  amount: number;
+  status: string;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface EscrowDetail {
+  escrow_id: number;
+  order_id: number;
+  buyer_id: number;
+  seller_id: number;
+  amount: number;
+  status: string;
+  released_at: number | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface ImageListItem {
+  image_id: number;
+  filename: string;
+  mime_type: string;
+  size: number;
+  uploader_id: number;
+  status: string;
+  ref_count: number;
+  created_at: number;
+}
+
+export interface ImageDetail {
+  image_id: number;
+  filename: string;
+  mime_type: string;
+  size: number;
+  url: string;
+  storage_key: string;
+  dimensions: { width: number; height: number } | null;
+  uploader_id: number;
+  status: string;
+  created_at: number;
+  etag: string | null;
+}
+
+export interface ConversationListItem {
+  conversation_id: number;
+  order_id: number;
+  buyer_id: number;
+  seller_id: number;
+  message_count: number;
+  status: string;
+  created_at: number;
+}
+
+export interface MessageItem {
+  message_id: number;
+  sender_type: 'buyer' | 'seller';
+  sender_id: number;
+  content: string;
+  hidden: boolean;
+  created_at: number;
+}
