@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { NotConnectedPanel, NotConnectedAction } from '@/components/feedback/NotConnected';
-import { useToast } from '@/components/feedback/useToast';
+import { NotConnectedPanel } from '@/components/feedback/NotConnected';
 
 export default function ImageListPage() {
-  const { showToast } = useToast();
   const [uploaderId, setUploaderId] = useState('');
   const [mimeType, setMimeType] = useState('');
   const [status, setStatus] = useState('');
