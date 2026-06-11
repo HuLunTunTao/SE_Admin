@@ -26,6 +26,8 @@ import type {
   CreateAiProviderInput,
   UpdateAiProviderInput,
   AiProviderTestResult,
+  ConversationListItem,
+  MessageItem,
 } from './types';
 
 // ---- Auth ----
@@ -194,6 +196,20 @@ export async function updateAiProvider(id: number, data: UpdateAiProviderInput) 
 
 export async function deleteAiProvider(id: number) {
   return apiPost<null>(`/admin/ai-providers/${id}`);
+}
+
+// ─── Conversations (Dispute Evidence) ──────────────────────────────────
+
+export async function listOrderConversations(orderId: number) {
+  return apiGet<PaginatedResponse<ConversationListItem>>(`/admin/orders/${orderId}/conversations`);
+}
+
+export async function listConversationMessages(orderId: number, conversationId: number) {
+  return apiGet<PaginatedResponse<MessageItem>>(`/admin/orders/${orderId}/conversations/${conversationId}/messages`);
+}
+
+export async function hideMessage(orderId: number, conversationId: number, messageId: number) {
+  return apiPost<null>(`/admin/orders/${orderId}/conversations/${conversationId}/messages/${messageId}/hide`);
 }
 
 export async function testAiProvider(id: number) {
