@@ -234,12 +234,12 @@ export interface HealthResponse {
   status: string;
 }
 
-// ---- Wallet (all NOT IMPLEMENTED in backend) ----
+// ---- Wallet ----
 export interface WalletListItem {
   user_id: number;
   nickname: string;
-  available_balance: number;
-  frozen_balance: number;
+  available_balance: string; // "1000.00"
+  frozen_balance: string;
   status: string;
   updated_at: number;
 }
@@ -247,20 +247,31 @@ export interface WalletListItem {
 export interface WalletDetail {
   user_id: number;
   nickname: string;
-  available_balance: number;
-  frozen_balance: number;
+  available_balance: string;
+  frozen_balance: string;
   status: string;
   created_at: number;
   updated_at: number;
+}
+
+export interface WalletAdjustInput {
+  amount: string; // "100.00"
+  reason: string;
+}
+
+export interface WalletAdjustResult {
+  previous_balance: string;
+  new_balance: string;
+  adjust_amount: string;
 }
 
 export interface TransactionListItem {
   transaction_id: number;
   user_id: number;
   order_id: number | null;
-  transaction_type: string;
-  amount: number;
-  balance_after: number;
+  type: string; // payment_hold | settlement | refund | admin_adjust
+  amount: string; // "20.00"
+  balance_after: string;
   reason: string | null;
   created_at: number;
 }

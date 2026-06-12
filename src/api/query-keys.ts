@@ -42,6 +42,11 @@ export const queryKeys = {
   // Profile
   profile: ['admin', 'profile'] as const,
 
+  // Wallet & Transactions
+  wallets: (filters: Record<string, string | number | undefined>) => ['admin', 'wallets', filters] as const,
+  wallet: (id: number | string) => ['admin', 'wallet', String(id)] as const,
+  transactions: (filters: Record<string, string | number | undefined>) => ['admin', 'transactions', filters] as const,
+
   // Diagnostics
   health: ['health'] as const,
   adminTest: ['admin', 'test'] as const,

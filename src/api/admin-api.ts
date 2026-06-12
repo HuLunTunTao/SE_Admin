@@ -28,6 +28,11 @@ import type {
   AiProviderTestResult,
   ConversationListItem,
   MessageItem,
+  WalletListItem,
+  WalletDetail,
+  WalletAdjustInput,
+  WalletAdjustResult,
+  TransactionListItem,
 } from './types';
 
 // ---- Auth ----
@@ -214,4 +219,27 @@ export async function hideMessage(orderId: number, conversationId: number, messa
 
 export async function testAiProvider(id: number) {
   return apiPost<AiProviderTestResult>(`/admin/ai-providers/${id}/test`);
+}
+
+// ─── Wallet management ──────────────────────────────────────────────
+
+export async function listWallets(params?: Record<string, string | number | undefined>) {
+  return apiGet<PaginatedResponse<WalletListItem>>('/admin/wallets', params);
+}
+
+export async function getWallet(userId: number | string) {
+  return apiGet<WalletDetail>(`/admin/wallets/${userId}`);
+}
+
+export async function adjustWalletBalance(
+  userId: number | string,
+  data: WalletAdjustInput,
+) {
+  return apiPost<WalletAdjustResult>(`/admin/wallets/${userId}/adjust`, data);
+}
+
+// ─── Transactions ───────────────────────────────────────────────────
+
+export async function listTransactions(params?: Record<string, string | number | undefined>) {
+  return apiGet<PaginatedResponse<TransactionListItem>>('/admin/transactions', params);
 }
