@@ -20,6 +20,20 @@ export default function WalletDetailPage() {
   const [adjustAmount, setAdjustAmount] = useState('');
   const [adjustReason, setAdjustReason] = useState('');
 
+  /** Ensure amount string has exactly 2 decimal places ("100" → "100.00", "50.5" → "50.50") */
+  function formatAmountForApi(raw: string): string {
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    const num = Number(trimmed);
+    if (!Number.isFinite(num)) return trimmed;
+    return num.toFixed(2);
+  }
+
+  const handleAmountBlur = () => {
+    const formatted = formatAmountForApi(adjustAmount);
+    if (formatted) setAdjustAmount(formatted);
+  };
+
   const { data: wallet, isLoading, error } = useQuery({
     queryKey: queryKeys.wallet(userId!),
     queryFn: () => getWallet(userId!).then((r) => r.data),
@@ -34,8 +48,10 @@ export default function WalletDetailPage() {
   });
 
   const adjustMutation = useMutation({
-    mutationFn: () =>
-      adjustWalletBalance(userId!, { amount: adjustAmount, reason: adjustReason }),
+    mutationFn: () => {
+      const amount = formatAmountForApi(adjustAmount);
+      return adjustWalletBalance(userId!, { amount, reason: adjustReason });
+    },
     onSuccess: () => {
       showToast('余额调整成功', 'success');
       setAdjustAmount('');
@@ -43,8 +59,9 @@ export default function WalletDetailPage() {
       queryClient.invalidateQueries({ queryKey: queryKeys.wallet(userId!) });
       queryClient.invalidateQueries({ queryKey: queryKeys.transactions({ user_id: userId!, page: 1, page_size: 5 }) });
     },
-    onError: () => {
-      showToast('调整失败', 'error');
+    onError: (err: unknown) => {
+      const detail = (err as { detail?: string })?.detail;
+      showToast(detail ?? '调整失败，请检查金额格式是否正确（如 100.00）', 'error');
     },
   });
 
@@ -191,6 +208,7 @@ export default function WalletDetailPage() {
                 placeholder="调整金额（如 100.00，正数增加）"
                 value={adjustAmount}
                 onChange={(e) => setAdjustAmount(e.target.value)}
+                onBlur={handleAmountBlur}
               />
               <input
                 className="h-9 px-3 border border-border-hairline rounded-sm text-sm bg-paper-bright focus:outline-none focus:border-cau-green"
