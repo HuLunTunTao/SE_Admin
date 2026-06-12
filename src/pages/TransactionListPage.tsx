@@ -29,7 +29,7 @@ const TX_TYPE_LABELS: Record<string, string> = {
 };
 
 const COLUMNS: Column<TransactionListItem>[] = [
-  { key: 'transaction_id', header: '流水 ID' },
+  { key: 'transaction_id', header: '流水 ID', render: (r) => r.transaction_id },
   {
     key: 'user_id',
     header: '用户',

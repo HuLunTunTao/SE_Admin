@@ -29,7 +29,7 @@ const COLUMNS: Column<WalletListItem>[] = [
       </Link>
     ),
   },
-  { key: 'nickname', header: '昵称' },
+  { key: 'nickname', header: '昵称', render: (r) => r.nickname },
   {
     key: 'available_balance',
     header: '可用余额',
