@@ -1,72 +1,94 @@
-import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams, Link } from 'react-router-dom';
+import { listOrders } from '@/api/admin-api';
+import { queryKeys } from '@/api/query-keys';
+import { DataTable } from '@/components/data-display/DataTable';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { NotConnectedPanel } from '@/components/feedback/NotConnected';
+import { StatusBadge } from '@/components/data-display/StatusBadge';
+import { formatUnixSeconds } from '@/utils/format';
+import type { OrderListItem } from '@/api/types';
+import type { Column } from '@/components/data-display/DataTable';
+
+const STATUS_OPTIONS = [
+  { value: '', label: '全部托管中' },
+  { value: 'escrowed', label: '已托管' },
+  { value: 'shipped', label: '已发货' },
+  { value: 'disputed', label: '争议中' },
+];
+
+const ESCROW_STATUS_LABELS: Record<string, string> = {
+  held: '托管中',
+  frozen: '已冻结',
+  released: '已释放',
+  refunded: '已退款',
+};
+
+function fmtBalance(cents: string): string {
+  return `¥${cents}`;
+}
+
+const COLUMNS: Column<OrderListItem>[] = [
+  {
+    key: 'order_id',
+    header: '订单',
+    render: (r) => (
+      <Link to={`/orders/${r.order_id}`} className="text-cau-green">#{r.order_id}</Link>
+    ),
+  },
+  { key: 'item_name', header: '商品', render: (r) => r.item_name },
+  { key: 'price', header: '金额', render: (r) => <span className="font-bold">{fmtBalance(r.price)}</span> },
+  { key: 'status', header: '订单状态', render: (r) => <StatusBadge status={r.status} /> },
+  {
+    key: 'escrow_status',
+    header: '托管状态',
+    render: (r) => (
+      <span className={`text-[12px] px-1.5 py-0.5 rounded-sm ${r.escrow_status === 'frozen' ? 'bg-cau-red-wash text-cau-red' : 'bg-cau-green-wash text-cau-green'}`}>
+        {ESCROW_STATUS_LABELS[r.escrow_status ?? ''] ?? r.escrow_status ?? '—'}
+      </span>
+    ),
+  },
+  { key: 'created_at', header: '时间', render: (r) => formatUnixSeconds(r.created_at) },
+  { key: 'action', header: '操作', render: (r) => <Link to={`/finance/escrows/${r.order_id}`} className="text-cau-green">资金详情</Link> },
+];
 
 export default function EscrowListPage() {
-  const [status, setStatus] = useState('');
-  const [orderId, setOrderId] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const status = searchParams.get('status') || '';
+  const page = Number(searchParams.get('page') || '1');
+
+  const filters: Record<string, string | number | undefined> = { status: status || undefined, page, page_size: 20 };
+
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: queryKeys.orders(filters),
+    queryFn: () => listOrders(filters).then((r) => r.data),
+  });
+
+  const updateParams = (updates: Record<string, string>) => {
+    const p = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([k, v]) => { if (v) p.set(k, v); else p.delete(k); });
+    if (!updates.page) p.set('page', '1');
+    setSearchParams(p);
+  };
 
   return (
     <div>
-      <PageHeader title="托管账户" description="查看模拟托管资金状态" />
-
+      <PageHeader title="托管资金管理" description="查看处于托管中的订单及其资金状态" />
       <div className="bg-cau-gold-wash border border-cau-gold rounded-sm px-4 py-2.5 mb-4 text-[13px] text-cau-gold leading-relaxed">
-        ⚠ 仅用于课程演示的模拟托管，不代表真实资金。托管资金处置必须依附订单争议裁决，不能直接修改状态。
+        ⚠ 托管由订单状态机自动驱动，不支持独立于订单的资金操作。争议订单的资金处置请进入订单详情页操作。
       </div>
-
-      {/* Filters */}
-      <div className="flex gap-2 mb-4 items-center">
-        <select className="h-9 px-2 border border-border-hairline rounded-sm text-[13px] bg-paper-bright" value={status} onChange={e => setStatus(e.target.value)}>
-          <option value="">全部状态</option>
-          <option value="held">托管中</option>
-          <option value="released">已释放</option>
-          <option value="refunded">已退款</option>
-          <option value="frozen">已冻结</option>
-          <option value="closed">已关闭</option>
-        </select>
-        <input className="h-9 px-3 border border-border-hairline rounded-sm text-[13px] bg-paper-bright w-36" placeholder="订单 ID" value={orderId} onChange={e => setOrderId(e.target.value)} />
+      <div className="mb-4">
+        <div className="flex gap-1">
+          {STATUS_OPTIONS.map((opt) => (
+            <button key={opt.value} onClick={() => updateParams({ status: opt.value })}
+              className={`px-3.5 py-1 border rounded-sm text-[13px] cursor-pointer ${status === opt.value ? 'bg-cau-green text-white border-cau-green' : 'bg-transparent text-ink-secondary border-border-hairline hover:border-cau-green hover:text-cau-green'}`}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
-
-      {/* Table */}
-      <div className="bg-paper-surface border border-border-hairline rounded-sm overflow-hidden mb-4">
-        <table className="w-full text-[13px]">
-          <thead>
-            <tr className="text-ink-muted text-left bg-paper-bg">
-              <th className="p-2.5 font-normal">托管 ID</th>
-              <th className="p-2.5 font-normal">订单 ID</th>
-              <th className="p-2.5 font-normal">买家</th>
-              <th className="p-2.5 font-normal">卖家</th>
-              <th className="p-2.5 font-normal text-right">金额</th>
-              <th className="p-2.5 font-normal">状态</th>
-              <th className="p-2.5 font-normal">创建时间</th>
-              <th className="p-2.5 font-normal w-16">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-t border-border-hairline">
-              <td colSpan={8} className="p-8 text-center text-ink-muted text-[13px]">功能未接入 — 暂无数据</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      {/* Summary */}
-      <div className="grid grid-cols-3 gap-4 mb-4 max-md:grid-cols-1">
-        {[
-          { label: '总托管金额', value: '—' },
-          { label: '托管中数量', value: '—' },
-          { label: '已完成数量', value: '—' },
-        ].map(s => (
-          <div key={s.label} className="bg-paper-surface border border-border-hairline rounded-sm p-4">
-            <span className="text-[12px] text-ink-muted block">{s.label}</span>
-            <span className="text-xl font-bold text-ink-primary font-serif">{s.value}</span>
-          </div>
-        ))}
-      </div>
-
-      <NotConnectedPanel title="托管账户管理接口未接入" missingApis={['GET /admin/escrows']}>
-        <p>当前后端未实现管理端托管账户接口。未来支持：托管列表、资金链查看、受控释放/退款。释放、退款、关闭均为受控操作，必须依附订单争议裁决。</p>
-      </NotConnectedPanel>
+      <DataTable columns={COLUMNS} data={data?.list} loading={isLoading} error={error ? '加载失败' : null} onRetry={() => refetch()}
+        emptyText="暂无托管中的订单"
+        pagination={data ? { page, pageSize: 20, total: data.pagination.total, onPageChange: (p) => updateParams({ page: String(p) }) } : undefined} />
     </div>
   );
 }

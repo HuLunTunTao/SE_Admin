@@ -132,13 +132,23 @@ export interface OrderListItem {
   buyer_id: number;
   seller_id: number;
   status: OrderStatus;
-  price: number;
+  price: string; // "35.00"
   created_at: number;
+  escrow_status?: string | null; // held/frozen/released/refunded
 }
 
 export interface OrderDetail extends OrderListItem {
-  closed_reason: string | null;
+  end_reason: string | null;
   closed_by_admin_id: number | null;
+  escrow_amount?: string | null; // "35.00"
+  buyer_nickname?: string;
+  seller_nickname?: string;
+}
+
+export interface ResolveDisputeInput {
+  dispute_result: 'rejected_continue' | 'complete_order' | 'refund_buyer' | 'platform_closed';
+  fund_action?: 'refund_buyer' | 'complete_order';
+  admin_note?: string;
 }
 
 // User-scoped order (GET /admin/users/:id/orders)

@@ -33,6 +33,7 @@ import type {
   WalletAdjustInput,
   WalletAdjustResult,
   TransactionListItem,
+  ResolveDisputeInput,
 } from './types';
 
 // ---- Auth ----
@@ -137,6 +138,14 @@ export async function getOrder(orderId: number | string) {
 
 export async function closeOrder(orderId: number | string, reason: string) {
   return apiPost<null>(`/admin/orders/${orderId}/close`, { reason });
+}
+
+export async function markDisputed(orderId: number | string, reason: string) {
+  return apiPost<OrderDetail>(`/admin/orders/${orderId}/mark_disputed`, { reason });
+}
+
+export async function resolveDispute(orderId: number | string, data: ResolveDisputeInput) {
+  return apiPost<OrderDetail>(`/admin/orders/${orderId}/resolve_dispute`, data);
 }
 
 // ---- Reports ----
