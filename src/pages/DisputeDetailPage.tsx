@@ -1,43 +1,45 @@
 import { useState } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getOrder, closeOrder } from '@/api/admin-api';
+import { getOrder, closeOrder, resolveDispute } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/components/data-display/StatusBadge';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { useToast } from '@/components/feedback/useToast';
 import { formatUnixSeconds, formatPrice } from '@/utils/format';
-import type { ApiError } from '@/api/types';
+import type { ApiError, ResolveDisputeInput } from '@/api/types';
 
-interface DisputeAction {
-  key: string;
-  label: string;
-  description: string;
+type ResolveAction = 'complete' | 'refund' | 'rejected_continue' | 'platform_close_refund' | 'platform_close_complete';
+
+interface ResolveDialogState {
+  action: ResolveAction;
+  title: string;
+  message: string;
 }
 
-const DISPUTE_ACTIONS: DisputeAction[] = [
-  {
-    key: 'evidence',
-    label: '查看授权会话证据',
-    description: '查看买家和卖家在订单争议期间的聊天记录。仅在争议授权场景下可查看，需写审计日志。',
+const RESOLVE_LABELS: Record<ResolveAction, { label: string; description: string }> = {
+  rejected_continue: {
+    label: '驳回争议，继续交易',
+    description: '驳回争议申请，将托管资金解冻为 held 状态，订单回到 escrowed。',
   },
-  {
-    key: 'complete',
+  complete: {
     label: '判定完成',
     description: '确认买家已收到商品且交易无误，将托管资金释放给卖家，订单标记为已完成。',
   },
-  {
-    key: 'refund',
+  refund: {
     label: '退款买家',
     description: '取消交易并将托管资金全额退还给买家，订单状态变更为已退款。',
   },
-  {
-    key: 'platform_close',
-    label: '违规关闭',
-    description: '因违反平台规则强制关闭订单。必须指定资金方向（退款买家或完成订单），将写入操作日志。',
+  platform_close_refund: {
+    label: '违规关闭（退款买家）',
+    description: '因违反平台规则强制关闭，托管资金退还给买家。将写入操作日志。',
   },
-];
+  platform_close_complete: {
+    label: '违规关闭（结算卖家）',
+    description: '因违反平台规则强制关闭，托管资金结算给卖家。将写入操作日志。',
+  },
+};
 
 export default function DisputeDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
@@ -61,6 +63,31 @@ export default function DisputeDetailPage() {
     },
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });
+
+  const [resolveDialog, setResolveDialog] = useState<ResolveDialogState | null>(null);
+
+  const resolveMutation = useMutation({
+    mutationFn: (data: ResolveDisputeInput) => resolveDispute(orderId!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.order(orderId!) });
+      setResolveDialog(null);
+      showToast('裁决已生效', 'success');
+    },
+    onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
+  });
+
+  const handleResolveConfirm = (adminNote?: string) => {
+    if (!resolveDialog || resolveMutation.isPending) return;
+    const action = resolveDialog.action;
+    const base: ResolveDisputeInput = { dispute_result: action === 'rejected_continue' ? action : action === 'complete' ? 'complete_order' : action === 'refund' ? 'refund_buyer' : 'platform_closed', admin_note: adminNote || undefined };
+    if (action === 'platform_close_refund') {
+      resolveMutation.mutate({ ...base, dispute_result: 'platform_closed', fund_action: 'refund_buyer' });
+    } else if (action === 'platform_close_complete') {
+      resolveMutation.mutate({ ...base, dispute_result: 'platform_closed', fund_action: 'complete_order' });
+    } else {
+      resolveMutation.mutate({ ...base, dispute_result: action === 'rejected_continue' ? 'rejected_continue' : action === 'complete' ? 'complete_order' : 'refund_buyer' });
+    }
+  };
 
   if (isLoading) return <div className="p-10 text-ink-muted">加载中…</div>;
   if (!order) return <div className="p-10 text-ink-muted">订单不存在</div>;
@@ -155,21 +182,59 @@ export default function DisputeDetailPage() {
 
         {/* Right: actions */}
         <div className="space-y-4">
-          {/* Dispute resolution actions — all not connected */}
+          {/* Dispute resolution actions */}
           <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
             <h3 className="font-serif text-[15px] text-ink-primary mb-1">争议裁决</h3>
-            <p className="text-[12px] text-ink-muted mb-3">以下裁决动作均需后端争议接口支持，当前尚未实现。</p>
+            <p className="text-[12px] text-ink-muted mb-3">选择裁决结果。需要填写处理备注，操作将写入日志。</p>
             <div className="flex flex-col gap-2">
-              {DISPUTE_ACTIONS.map(a => (
-                <button
-                  key={a.key}
-                  onClick={() => showToast('当前功能未接入', 'warning')}
-                  className="text-left px-3 py-2.5 border border-cau-gold bg-cau-gold-wash text-cau-gold rounded-sm text-[13px] cursor-pointer hover:opacity-90"
-                >
-                  <span className="font-medium">{a.label}</span>
-                  <span className="block text-[12px] text-ink-muted mt-0.5 leading-relaxed">{a.description}</span>
-                </button>
-              ))}
+              {/* 驳回争议 */}
+              <button
+                onClick={() => setResolveDialog({ action: 'rejected_continue', title: '驳回争议，继续交易', message: '确认驳回争议？托管将解冻为 held，订单回到 escrowed。' })}
+                className="text-left px-3 py-2.5 border border-cau-green bg-cau-green-wash text-cau-green rounded-sm text-[13px] cursor-pointer hover:opacity-90"
+              >
+                <span className="font-medium">{RESOLVE_LABELS.rejected_continue.label}</span>
+                <span className="block text-[12px] text-ink-muted mt-0.5 leading-relaxed">{RESOLVE_LABELS.rejected_continue.description}</span>
+              </button>
+              {/* 判定完成 */}
+              <button
+                onClick={() => setResolveDialog({ action: 'complete', title: '判定完成', message: '确认释放托管资金给卖家，订单标记为已完成？' })}
+                className="text-left px-3 py-2.5 border border-cau-gold bg-cau-gold-wash text-cau-gold rounded-sm text-[13px] cursor-pointer hover:opacity-90"
+              >
+                <span className="font-medium">{RESOLVE_LABELS.complete.label}</span>
+                <span className="block text-[12px] text-ink-muted mt-0.5 leading-relaxed">{RESOLVE_LABELS.complete.description}</span>
+              </button>
+              {/* 退款买家 */}
+              <button
+                onClick={() => setResolveDialog({ action: 'refund', title: '退款买家', message: '确认将托管资金全额退还给买家，订单变更为已退款？' })}
+                className="text-left px-3 py-2.5 border border-cau-gold bg-cau-gold-wash text-cau-gold rounded-sm text-[13px] cursor-pointer hover:opacity-90"
+              >
+                <span className="font-medium">{RESOLVE_LABELS.refund.label}</span>
+                <span className="block text-[12px] text-ink-muted mt-0.5 leading-relaxed">{RESOLVE_LABELS.refund.description}</span>
+              </button>
+              {/* 违规关闭（退款买家） */}
+              <button
+                onClick={() => setResolveDialog({ action: 'platform_close_refund', title: '违规关闭（退款买家）', message: '确认违规关闭订单并将托管资金退还给买家？此操作不可恢复。' })}
+                className="text-left px-3 py-2.5 border border-danger bg-danger-wash text-danger rounded-sm text-[13px] cursor-pointer hover:opacity-90"
+              >
+                <span className="font-medium">{RESOLVE_LABELS.platform_close_refund.label}</span>
+                <span className="block text-[12px] text-ink-muted mt-0.5 leading-relaxed">{RESOLVE_LABELS.platform_close_refund.description}</span>
+              </button>
+              {/* 违规关闭（结算卖家） */}
+              <button
+                onClick={() => setResolveDialog({ action: 'platform_close_complete', title: '违规关闭（结算卖家）', message: '确认违规关闭订单并将托管资金结算给卖家？此操作不可恢复。' })}
+                className="text-left px-3 py-2.5 border border-danger bg-danger-wash text-danger rounded-sm text-[13px] cursor-pointer hover:opacity-90"
+              >
+                <span className="font-medium">{RESOLVE_LABELS.platform_close_complete.label}</span>
+                <span className="block text-[12px] text-ink-muted mt-0.5 leading-relaxed">{RESOLVE_LABELS.platform_close_complete.description}</span>
+              </button>
+              {/* 查看证据 — still not connected */}
+              <button
+                onClick={() => showToast('私聊证据查看功能暂未接入', 'warning')}
+                className="text-left px-3 py-2.5 border border-border-hairline bg-paper-bg text-ink-secondary rounded-sm text-[13px] cursor-pointer hover:opacity-90"
+              >
+                <span className="font-medium">查看授权会话证据</span>
+                <span className="block text-[12px] text-ink-muted mt-0.5 leading-relaxed">查看买家和卖家在订单争议期间的聊天记录。仅在争议授权场景下可查看，需写审计日志。</span>
+              </button>
             </div>
           </div>
 
@@ -213,6 +278,18 @@ export default function DisputeDetailPage() {
         reasonLabel="关闭原因"
         onConfirm={r => closeMutation.mutate(r || '')}
         onCancel={() => setCloseDialog(false)}
+      />
+
+      <ConfirmDialog
+        open={resolveDialog !== null}
+        title={resolveDialog?.title ?? ''}
+        message={resolveDialog?.message ?? ''}
+        confirmLabel={resolveDialog?.action.startsWith('platform_close') ? '违规关闭' : '确认裁决'}
+        danger={resolveDialog?.action.startsWith('platform_close') ?? false}
+        requireReason
+        reasonLabel="处理备注"
+        onConfirm={r => handleResolveConfirm(r)}
+        onCancel={() => setResolveDialog(null)}
       />
     </div>
   );
