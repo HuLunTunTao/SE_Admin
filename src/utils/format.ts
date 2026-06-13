@@ -24,10 +24,11 @@ export function formatMoney(cents: number): string {
 }
 
 /** Format money in yuan (may already be in yuan) */
-export function formatPrice(value: number): string {
-  // If value is large (> 100000), it might be in cents; otherwise treat as yuan
-  // For display purposes, assume the backend sends values consistently
-  return `¥${value.toFixed(2)}`;
+export function formatPrice(value: number | string): string {
+  // Backend serializeAmount returns a string like "18.50"; frontend types vary.
+  // Coerce to number so .toFixed works regardless of the runtime wire format.
+  const n = typeof value === 'string' ? parseFloat(value) : value;
+  return `¥${n.toFixed(2)}`;
 }
 
 /** Resolve media URL: absolute stays as-is, relative paths get /api prefix */
