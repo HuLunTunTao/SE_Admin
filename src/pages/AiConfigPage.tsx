@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
@@ -26,9 +26,11 @@ export default function AiConfigPage() {
   const providers = data?.list ?? [];
 
   // 加载功能绑定状态
-  if (providers.length > 0 && Object.keys(featureStates).length === 0) {
-    void loadFeatures(providers.map(p => p.id));
-  }
+  useEffect(() => {
+    if (providers.length > 0) {
+      void loadFeatures(providers.map(p => p.id));
+    }
+  }, [data]);
 
   // ── Modal state ──
   const [modalOpen, setModalOpen] = useState(false);
