@@ -31,6 +31,7 @@ const AdminManagePage = lazy(() => import('@/pages/AdminManagePage'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const DiagnosticsPage = lazy(() => import('@/pages/DiagnosticsPage'));
 const AiConfigPage = lazy(() => import('@/pages/AiConfigPage'));
+const GlmEmbeddingTestPage = lazy(() => import('@/pages/GlmEmbeddingTestPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 function Lazy({ children }: { children: React.ReactNode }) {
@@ -85,6 +86,7 @@ export function AppRouter() {
         <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
         <Route path="settings/diagnostics" element={<Lazy><DiagnosticsPage /></Lazy>} />
         <Route path="settings/ai-configs" element={<Lazy><AiConfigPage /></Lazy>} />
+        <Route path="settings/glm-embedding" element={<Lazy><GlmEmbeddingTestPage /></Lazy>} />
       </Route>
 
       <Route path="*" element={<Lazy><NotFoundPage /></Lazy>} />

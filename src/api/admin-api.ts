@@ -26,6 +26,7 @@ import type {
   CreateAiProviderInput,
   UpdateAiProviderInput,
   AiProviderTestResult,
+  GlmEmbeddingTestResult,
   ConversationListItem,
   MessageItem,
   WalletListItem,
@@ -228,6 +229,12 @@ export async function hideMessage(orderId: number, conversationId: number, messa
 
 export async function testAiProvider(id: number) {
   return apiPost<AiProviderTestResult>(`/admin/ai-providers/${id}/test`);
+}
+
+// ─── GLM Embedding ───────────────────────────────────────────────────
+
+export async function testGlmEmbedding(text: string, dimensions?: number) {
+  return apiPost<GlmEmbeddingTestResult>('/admin/glm-embedding/test', { text, dimensions });
 }
 
 // ─── Wallet management ──────────────────────────────────────────────

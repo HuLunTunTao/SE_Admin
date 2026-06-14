@@ -215,6 +215,21 @@ function AiConfigCard() {
   );
 }
 
+function GlmEmbeddingCard() {
+  return (
+    <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
+      <h3 className="text-[15px] font-serif mb-2">GLM Embedding 测试</h3>
+      <p className="text-[12px] text-ink-muted mb-3">测试智谱 Embedding API，输入文本获取向量表示。</p>
+      <Link
+        to="/settings/glm-embedding"
+        className="inline-block px-3 py-1 border border-cau-green rounded-sm text-[13px] text-cau-green no-underline hover:bg-cau-green-wash"
+      >
+        Embedding 测试 →
+      </Link>
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   return (
     <div>
@@ -223,6 +238,7 @@ export default function SettingsPage() {
 
       <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
         <AiConfigCard />
+        <GlmEmbeddingCard />
         <CategorySection />
         <KeywordsSection />
         <RbacSection />

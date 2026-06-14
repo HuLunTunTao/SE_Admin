@@ -389,3 +389,14 @@ export interface AiProviderTestResult {
   latency_ms: number;
   response: string;
 }
+
+// ─── GLM Embedding ────────────────────────────────────────────────────────
+
+export interface GlmEmbeddingTestResult {
+  embedding: number[];
+  dimensions: number;
+  usage: {
+    promptTokens: number;
+    totalTokens: number;
+  };
+}
