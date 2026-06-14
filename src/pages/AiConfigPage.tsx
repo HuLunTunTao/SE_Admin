@@ -9,6 +9,8 @@ import {
   updateAiProvider,
   deleteAiProvider,
   testAiProvider,
+  getProviderFeatures,
+  setProviderFeature,
 } from '@/api/admin-api';
 import type { AiProvider, AiProviderTestResult, ApiError } from '@/api/types';
 
@@ -23,6 +25,11 @@ export default function AiConfigPage() {
   });
   const providers = data?.list ?? [];
 
+  // 加载功能绑定状态
+  if (providers.length > 0 && Object.keys(featureStates).length === 0) {
+    void loadFeatures(providers.map(p => p.id));
+  }
+
   // ── Modal state ──
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -32,6 +39,25 @@ export default function AiConfigPage() {
   const [formModelName, setFormModelName] = useState('');
   const [formHasVision, setFormHasVision] = useState(false);
   const [formIsActive, setFormIsActive] = useState(true);
+
+  // ── Feature bindings state ──
+  const [featureStates, setFeatureStates] = useState<Record<number, Record<string, boolean>>>({});
+
+  // Load features for all providers
+  const loadFeatures = async (providerIds: number[]) => {
+    const states: Record<number, Record<string, boolean>> = {};
+    for (const pid of providerIds) {
+      try {
+        const res = await getProviderFeatures(pid);
+        const featureMap: Record<string, boolean> = {};
+        for (const f of res.data) {
+          featureMap[f.feature] = f.isActive;
+        }
+        states[pid] = featureMap;
+      } catch { states[pid] = {}; }
+    }
+    setFeatureStates(states);
+  };
 
   // ── Test state ──
   const [testingId, setTestingId] = useState<number | null>(null);
@@ -106,6 +132,11 @@ export default function AiConfigPage() {
     onError: (err: ApiError) => showToast(err.detail || '更新失败', 'error'),
   });
 
+  const setProviderFeatureMutation = useMutation({
+    mutationFn: ({ providerId, feature, isActive }: { providerId: number; feature: string; isActive: boolean }) =>
+      setProviderFeature(providerId, feature, isActive, 0),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: () => deleteAiProvider(deleteTarget!.id),
     onSuccess: () => {
@@ -168,17 +199,18 @@ export default function AiConfigPage() {
               <th className="p-2.5 font-normal">Base URL</th>
               <th className="p-2.5 font-normal w-16 text-center">视觉</th>
               <th className="p-2.5 font-normal w-16 text-center">状态</th>
+              <th className="p-2.5 font-normal text-center">功能绑定</th>
               <th className="p-2.5 font-normal w-16 text-center">操作</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr className="border-t border-border-hairline">
-                <td colSpan={6} className="p-4 text-center text-ink-muted">加载中…</td>
+                <td colSpan={7} className="p-4 text-center text-ink-muted">加载中…</td>
               </tr>
             ) : providers.length === 0 ? (
               <tr className="border-t border-border-hairline">
-                <td colSpan={6} className="p-4 text-center text-ink-muted">暂无 AI 提供商配置</td>
+                <td colSpan={7} className="p-4 text-center text-ink-muted">暂无 AI 提供商配置</td>
               </tr>
             ) : (
               providers.map((p) => (
@@ -200,6 +232,15 @@ export default function AiConfigPage() {
                       ) : (
                         <span className="text-ink-muted text-[11px]">停用</span>
                       )}
+                    </td>
+                    <td className="p-2.5 text-center">
+                      <FeatureToggles providerId={p.id} states={featureStates[p.id] ?? {}} onToggle={async (feature, active) => {
+                        try {
+                          await setProviderFeatureMutation.mutateAsync({ providerId: p.id, feature, isActive: active });
+                          setFeatureStates(prev => ({ ...prev, [p.id]: { ...(prev[p.id] ?? {}), [feature]: active } }));
+                          showToast(`${feature === 'user_agent_chat' ? '用户AI聊天' : '商品描述建议'} ${active ? '已启用' : '已停用'}`, 'success');
+                        } catch { showToast('操作失败', 'error'); }
+                      }} />
                     </td>
                     <td className="p-2.5">
                       <div className="flex gap-1.5 items-center">
@@ -228,7 +269,7 @@ export default function AiConfigPage() {
                   {/* Test result row */}
                   {testResults[p.id] !== undefined && (
                     <tr key={`${p.id}-test`} className="border-t border-border-hairline bg-paper-bg">
-                      <td colSpan={6} className="p-2.5">
+                      <td colSpan={7} className="p-2.5">
                         {typeof testResults[p.id] === 'string' ? (
                           <span className="text-[12px] text-danger">{testResults[p.id] as string}</span>
                         ) : (
@@ -363,6 +404,34 @@ export default function AiConfigPage() {
         onConfirm={() => deleteMutation.mutate()}
         onCancel={() => setDeleteTarget(null)}
       />
+    </div>
+  );
+}
+
+// ─── 功能绑定开关组件 ────────────────────────────────────────────────
+
+function FeatureToggles({ providerId, states, onToggle }: {
+  providerId: number;
+  states: Record<string, boolean>;
+  onToggle: (feature: string, active: boolean) => void;
+}) {
+  const features = [
+    { key: 'user_agent_chat', label: '问AI聊天' },
+    { key: 'item_suggest', label: '商品建议' },
+  ];
+  return (
+    <div className="flex flex-col gap-1">
+      {features.map(f => (
+        <label key={`${providerId}_${f.key}`} className="flex items-center gap-1 text-[11px] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={states[f.key] ?? false}
+            onChange={e => onToggle(f.key, e.target.checked)}
+            className="cursor-pointer"
+          />
+          <span className={states[f.key] ? 'text-cau-green' : 'text-ink-muted'}>{f.label}</span>
+        </label>
+      ))}
     </div>
   );
 }

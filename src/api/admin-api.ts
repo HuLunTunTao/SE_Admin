@@ -231,6 +231,16 @@ export async function testAiProvider(id: number) {
   return apiPost<AiProviderTestResult>(`/admin/ai-providers/${id}/test`);
 }
 
+// ─── AI Provider Feature Binding ─────────────────────────────────────
+
+export async function getProviderFeatures(providerId: number) {
+  return apiGet<Array<{ providerId: number; feature: string; isActive: boolean; priority: number }>>(`/admin/ai-providers/${providerId}/features`);
+}
+
+export async function setProviderFeature(providerId: number, feature: string, isActive?: boolean, priority?: number) {
+  return apiPost<{ providerId: number; feature: string; isActive: boolean; priority: number }>(`/admin/ai-providers/${providerId}/features`, { feature, is_active: isActive, priority });
+}
+
 // ─── GLM Embedding ───────────────────────────────────────────────────
 
 export async function testGlmEmbedding(text: string, dimensions?: number) {
