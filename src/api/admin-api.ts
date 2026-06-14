@@ -206,11 +206,11 @@ export async function createAiProvider(data: CreateAiProviderInput) {
 }
 
 export async function updateAiProvider(id: number, data: UpdateAiProviderInput) {
-  return apiPost<AiProvider>(`/admin/ai-providers/${id}`, data);
+  return apiPost<AiProvider>(`/admin/ai-providers/${id}/update`, data);
 }
 
 export async function deleteAiProvider(id: number) {
-  return apiPost<null>(`/admin/ai-providers/${id}`);
+  return apiPost<null>(`/admin/ai-providers/${id}/delete`);
 }
 
 // ─── Conversations (Dispute Evidence) ──────────────────────────────────
