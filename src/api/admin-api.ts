@@ -259,3 +259,13 @@ export async function adjustWalletBalance(
 export async function listTransactions(params?: Record<string, string | number | undefined>) {
   return apiGet<PaginatedResponse<TransactionListItem>>('/admin/transactions', params);
 }
+
+// ─── Item Reindex ────────────────────────────────────────────────────
+
+export async function reindexItemText(itemId: number) {
+  return apiPost<{ reindexed: boolean; item_id: number; type: string }>(`/admin/items/${itemId}/reindex-text`);
+}
+
+export async function reindexItemImage(itemId: number) {
+  return apiPost<{ reindexed: boolean; item_id: number; type: string }>(`/admin/items/${itemId}/reindex-image`);
+}

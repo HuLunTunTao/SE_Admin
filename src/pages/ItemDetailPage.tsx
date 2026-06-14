@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getItem, reviewItem, offShelfItem, restoreItem } from '@/api/admin-api';
+import { getItem, reviewItem, offShelfItem, restoreItem, reindexItemText, reindexItemImage } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/components/data-display/StatusBadge';
@@ -35,6 +35,16 @@ export default function ItemDetailPage() {
   const restoreMutation = useMutation({
     mutationFn: () => restoreItem(itemId!),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.item(itemId!) }); showToast('已恢复', 'success'); setDialog(null); setProcessed(true); },
+    onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
+  });
+  const reindexTextMutation = useMutation({
+    mutationFn: () => reindexItemText(itemId!),
+    onSuccess: () => showToast('文字向量重新生成任务已提交', 'success'),
+    onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
+  });
+  const reindexImageMutation = useMutation({
+    mutationFn: () => reindexItemImage(itemId!),
+    onSuccess: () => showToast('图像向量重新生成任务已提交', 'success'),
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });
 
@@ -81,6 +91,20 @@ export default function ItemDetailPage() {
           <div className="flex flex-col gap-2 pt-3 border-t border-border-hairline">
             <button className="h-8 border border-cau-gold bg-cau-gold-wash text-cau-gold rounded-sm text-[13px] cursor-pointer" onClick={() => showToast('当前功能未接入', 'warning')}>编辑商品</button>
             <button className="h-8 border border-cau-gold bg-cau-gold-wash text-cau-gold rounded-sm text-[13px] cursor-pointer" onClick={() => showToast('当前功能未接入', 'warning')}>归档商品</button>
+            <button
+              className="h-8 border border-border-hairline bg-paper-bright text-ink-secondary rounded-sm text-[13px] cursor-pointer"
+              disabled={reindexTextMutation.isPending}
+              onClick={() => reindexTextMutation.mutate()}
+            >
+              {reindexTextMutation.isPending ? '提交中…' : '重新生成文字向量'}
+            </button>
+            <button
+              className="h-8 border border-border-hairline bg-paper-bright text-ink-secondary rounded-sm text-[13px] cursor-pointer"
+              disabled={reindexImageMutation.isPending}
+              onClick={() => reindexImageMutation.mutate()}
+            >
+              {reindexImageMutation.isPending ? '提交中…' : '重新生成图像向量'}
+            </button>
           </div>
 
           {processed && from && (
