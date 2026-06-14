@@ -240,7 +240,7 @@ export default function AiConfigPage() {
                         try {
                           await setProviderFeatureMutation.mutateAsync({ providerId: p.id, feature, isActive: active });
                           setFeatureStates(prev => ({ ...prev, [p.id]: { ...(prev[p.id] ?? {}), [feature]: active } }));
-                          showToast(`${feature === 'user_agent_chat' ? '用户AI聊天' : '商品描述建议'} ${active ? '已启用' : '已停用'}`, 'success');
+                          showToast(`${feature === 'user_agent_chat' ? '用户AI聊天' : '标题描述生成'} ${active ? '已启用' : '已停用'}`, 'success');
                         } catch { showToast('操作失败', 'error'); }
                       }} />
                     </td>
@@ -419,7 +419,7 @@ function FeatureToggles({ providerId, states, onToggle }: {
 }) {
   const features = [
     { key: 'user_agent_chat', label: '问AI聊天' },
-    { key: 'item_suggest', label: '商品建议' },
+    { key: 'item_suggest', label: '标题描述生成' },
   ];
   return (
     <div className="flex flex-col gap-1">
