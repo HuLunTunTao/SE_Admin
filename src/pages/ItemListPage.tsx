@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
-import { listItems } from '@/api/admin-api';
+import { listItems, reindexAllText } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
 import { DataTable } from '@/components/data-display/DataTable';
 import { StatusBadge } from '@/components/data-display/StatusBadge';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useToast } from '@/components/feedback/useToast';
 import { formatUnixSeconds, formatPrice } from '@/utils/format';
 import type { ItemListItem } from '@/api/types';
 import type { Column } from '@/components/data-display/DataTable';
@@ -23,6 +24,13 @@ export default function ItemListPage() {
   const keyword = searchParams.get('keyword') || '';
   const page = Number(searchParams.get('page') || '1');
   const [kw, setKw] = useState(keyword);
+  const { showToast } = useToast();
+
+  const bulkReindexMutation = useMutation({
+    mutationFn: () => reindexAllText(status || undefined),
+    onSuccess: (res) => showToast(`已入队 ${res.data.enqueued} 件商品的文字向量生成任务`, 'success'),
+    onError: () => showToast('批量入队失败', 'error'),
+  });
 
   const from = `/items?${searchParams.toString()}`;
   const columns: Column<ItemListItem>[] = [
@@ -60,6 +68,17 @@ export default function ItemListPage() {
         <div className="flex gap-2">
           <input className="h-9 px-3 border border-border-hairline rounded-sm text-sm bg-paper-bright flex-1 max-w-80 focus:outline-none focus:border-cau-green" placeholder="搜索商品名称…" value={kw} onChange={e => setKw(e.target.value)} onKeyDown={e => e.key === 'Enter' && updateParams({ keyword: kw })} />
           <button className="px-4 h-9 bg-cau-green text-white rounded-sm text-[13px] cursor-pointer" onClick={() => updateParams({ keyword: kw })}>搜索</button>
+          <button
+            className="px-4 h-9 border border-cau-gold text-cau-gold rounded-sm text-[13px] cursor-pointer"
+            disabled={bulkReindexMutation.isPending}
+            onClick={() => {
+              if (confirm(`确认为当前筛选的 ${status === '' ? '全部' : STATUS_OPTIONS.find(o => o.value === status)?.label} 商品批量生成文字向量？`)) {
+                bulkReindexMutation.mutate();
+              }
+            }}
+          >
+            {bulkReindexMutation.isPending ? '提交中…' : '一键生成文字向量'}
+          </button>
         </div>
       </div>
       <DataTable columns={columns} data={data?.list} loading={isLoading} error={error ? '加载失败' : null} onRetry={() => refetch()}

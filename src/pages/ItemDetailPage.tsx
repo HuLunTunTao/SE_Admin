@@ -38,12 +38,12 @@ export default function ItemDetailPage() {
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });
   const reindexTextMutation = useMutation({
-    mutationFn: () => reindexItemText(itemId!),
+    mutationFn: () => reindexItemText(Number(itemId)),
     onSuccess: () => showToast('文字向量重新生成任务已提交', 'success'),
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });
   const reindexImageMutation = useMutation({
-    mutationFn: () => reindexItemImage(itemId!),
+    mutationFn: () => reindexItemImage(Number(itemId)),
     onSuccess: () => showToast('图像向量重新生成任务已提交', 'success'),
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });

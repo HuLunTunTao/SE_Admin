@@ -269,3 +269,7 @@ export async function reindexItemText(itemId: number) {
 export async function reindexItemImage(itemId: number) {
   return apiPost<{ reindexed: boolean; item_id: number; type: string }>(`/admin/items/${itemId}/reindex-image`);
 }
+
+export async function reindexAllText(status?: string) {
+  return apiPost<{ enqueued: number; total: number }>('/admin/items/reindex-all-text', { status });
+}
