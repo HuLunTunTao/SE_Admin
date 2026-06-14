@@ -148,10 +148,10 @@ export default function DisputeDetailPage() {
                   <td className="py-1.5 text-ink-muted">创建</td>
                   <td>{formatUnixSeconds(order.created_at)}</td>
                 </tr>
-                {order.closed_reason && (
+                {order.end_reason && (
                   <tr>
                     <td className="py-1.5 text-ink-muted">关闭原因</td>
-                    <td className="text-danger">{order.closed_reason}</td>
+                    <td className="text-danger">{order.end_reason}</td>
                   </tr>
                 )}
                 {order.closed_by_admin_id && (

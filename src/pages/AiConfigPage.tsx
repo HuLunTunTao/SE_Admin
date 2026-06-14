@@ -21,7 +21,7 @@ export default function AiConfigPage() {
     queryKey: ['ai-providers'],
     queryFn: () => listAiProviders().then((r) => r.data),
   });
-  const providers = data?.data?.list ?? [];
+  const providers = data?.list ?? [];
 
   // ── Modal state ──
   const [modalOpen, setModalOpen] = useState(false);

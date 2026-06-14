@@ -20,7 +20,7 @@ export default function ConversationDetailPage() {
     enabled: !!orderId && !!conversationId,
   });
 
-  const messages = data?.data?.list ?? [];
+  const messages = data?.list ?? [];
 
   const hideMutation = useMutation({
     mutationFn: (messageId: number) =>

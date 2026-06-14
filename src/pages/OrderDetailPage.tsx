@@ -32,7 +32,7 @@ export default function OrderDetailPage() {
             <tr><td className="py-1 text-ink-muted">买家</td><td><Link to={`/users/${order.buyer_id}`} className="text-cau-green">{`买家 #${order.buyer_id}`}</Link></td></tr>
             <tr><td className="py-1 text-ink-muted">卖家</td><td><Link to={`/users/${order.seller_id}`} className="text-cau-green">{`卖家 #${order.seller_id}`}</Link></td></tr>
             <tr><td className="py-1 text-ink-muted">创建</td><td>{formatUnixSeconds(order.created_at)}</td></tr>
-            {order.closed_reason && <tr><td className="py-1 text-ink-muted">关闭原因</td><td className="text-danger">{order.closed_reason}</td></tr>}
+            {order.end_reason && <tr><td className="py-1 text-ink-muted">关闭原因</td><td className="text-danger">{order.end_reason}</td></tr>}
           </tbody></table>
         </div>
         <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">

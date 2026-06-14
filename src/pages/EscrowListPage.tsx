@@ -56,7 +56,7 @@ export default function EscrowListPage() {
   const status = searchParams.get('status') || '';
   const page = Number(searchParams.get('page') || '1');
 
-  const filters: Record<string, string | number | undefined> = { status: status || undefined, page, page_size: 20 };
+  const filters = { status: status || undefined, page, page_size: 20 };
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.orders(filters),

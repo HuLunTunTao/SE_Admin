@@ -4,6 +4,7 @@ export interface Column<T> {
   key: string;
   header: string;
   width?: string;
+  className?: string;
   render: (row: T) => ReactNode;
 }
 
@@ -65,7 +66,7 @@ export function DataTable<T>({
           <thead>
             <tr>
               {columns.map((col) => (
-                <th key={col.key} className="h-10 text-left px-4 text-xs font-semibold text-ink-muted uppercase tracking-wider bg-paper-bg border-b border-border-hairline" style={col.width ? { width: col.width } : undefined}>
+                <th key={col.key} className={`h-10 text-left px-4 text-xs font-semibold text-ink-muted uppercase tracking-wider bg-paper-bg border-b border-border-hairline ${col.className ?? ''}`} style={col.width ? { width: col.width } : undefined}>
                   {col.header}
                 </th>
               ))}
@@ -75,7 +76,7 @@ export function DataTable<T>({
             {data.map((row, i) => (
               <tr key={i} className="hover:bg-paper-bg">
                 {columns.map((col) => (
-                  <td key={col.key} className="h-12 px-4 text-sm text-ink-primary border-b border-border-hairline overflow-hidden text-ellipsis whitespace-nowrap">
+                  <td key={col.key} className={`h-12 px-4 text-sm text-ink-primary border-b border-border-hairline overflow-hidden text-ellipsis whitespace-nowrap ${col.className ?? ''}`}>
                     {col.render(row)}
                   </td>
                 ))}

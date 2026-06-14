@@ -14,7 +14,7 @@ export default function ConversationListPage() {
     enabled: orderId.trim().length > 0 && !Number.isNaN(Number(orderId)),
   });
 
-  const conversations = data?.data?.list ?? [];
+  const conversations = data?.list ?? [];
 
   return (
     <div>
