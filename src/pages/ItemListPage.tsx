@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
-import { listItems, reindexAllText } from '@/api/admin-api';
+import { listItems, reindexAllText, backfillMissingEmbeddings } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
 import { DataTable } from '@/components/data-display/DataTable';
 import { StatusBadge } from '@/components/data-display/StatusBadge';
@@ -30,6 +30,12 @@ export default function ItemListPage() {
     mutationFn: () => reindexAllText(status || undefined),
     onSuccess: (res) => showToast(`已入队 ${res.data.enqueued} 件商品的文字向量生成任务`, 'success'),
     onError: () => showToast('批量入队失败', 'error'),
+  });
+
+  const backfillMutation = useMutation({
+    mutationFn: () => backfillMissingEmbeddings(),
+    onSuccess: (res) => showToast(`已入队 ${res.data.enqueued} 个缺失向量的商品`, 'success'),
+    onError: () => showToast('补全失败', 'error'),
   });
 
   const from = `/items?${searchParams.toString()}`;
@@ -78,6 +84,17 @@ export default function ItemListPage() {
             }}
           >
             {bulkReindexMutation.isPending ? '提交中…' : '一键生成文字向量'}
+          </button>
+          <button
+            className="px-4 h-9 border border-border-hairline rounded-sm text-[13px] text-ink-primary cursor-pointer hover:bg-paper-bg disabled:opacity-40"
+            disabled={backfillMutation.isPending}
+            onClick={() => {
+              if (confirm('确定要为所有缺失文本向量的在售商品补全向量？')) {
+                backfillMutation.mutate();
+              }
+            }}
+          >
+            {backfillMutation.isPending ? '入队中…' : '补全文本向量'}
           </button>
         </div>
       </div>

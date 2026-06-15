@@ -283,3 +283,7 @@ export async function reindexItemImage(itemId: number) {
 export async function reindexAllText(status?: string) {
   return apiPost<{ enqueued: number; total: number }>('/admin/items/reindex-all-text', { status });
 }
+
+export async function backfillMissingEmbeddings() {
+  return apiPost<{ enqueued: number; total: number }>('/admin/items/backfill-missing-embeddings');
+}
