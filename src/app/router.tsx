@@ -31,6 +31,8 @@ const AdminManagePage = lazy(() => import('@/pages/AdminManagePage'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const DiagnosticsPage = lazy(() => import('@/pages/DiagnosticsPage'));
 const AiConfigPage = lazy(() => import('@/pages/AiConfigPage'));
+const AiConversationListPage = lazy(() => import('@/pages/AiConversationListPage'));
+const AiConversationDetailPage = lazy(() => import('@/pages/AiConversationDetailPage'));
 const GlmEmbeddingTestPage = lazy(() => import('@/pages/GlmEmbeddingTestPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
@@ -79,6 +81,8 @@ export function AppRouter() {
         <Route path="evidence/images/:imageId" element={<Lazy><ImageDetailPage /></Lazy>} />
         <Route path="evidence/conversations" element={<Lazy><ConversationListPage /></Lazy>} />
         <Route path="evidence/conversations/:conversationId" element={<Lazy><ConversationDetailPage /></Lazy>} />
+        <Route path="evidence/ai-conversations" element={<Lazy><AiConversationListPage /></Lazy>} />
+        <Route path="evidence/ai-conversations/:conversationId" element={<Lazy><AiConversationDetailPage /></Lazy>} />
 
         <Route path="logs" element={<Lazy><LogListPage /></Lazy>} />
         <Route path="analytics" element={<Lazy><AnalyticsPage /></Lazy>} />

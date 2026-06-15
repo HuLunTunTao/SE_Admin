@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Package, Users, Scale, ShoppingCart,
-  Wallet, FileSearch, BarChart3, Settings, ScrollText,
+  Wallet, FileSearch, BarChart3, Settings, ScrollText, Bot,
 } from 'lucide-react';
 import { useAdminSession } from '@/auth/useAdminSession';
 
@@ -34,6 +34,7 @@ const NAV_ITEMS = [
     section: '沟通与证据', items: [
       { to: '/evidence/images', label: '图片治理', icon: FileSearch },
       { to: '/evidence/conversations', label: '争议取证', icon: FileSearch },
+      { to: '/evidence/ai-conversations', label: 'AI 对话', icon: Bot },
     ],
   },
   {

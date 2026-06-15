@@ -35,6 +35,10 @@ import type {
   WalletAdjustResult,
   TransactionListItem,
   ResolveDisputeInput,
+  AiConversationListItem,
+  AiConversationMessage,
+  AiAgentRunSummary,
+  AiToolExecution,
 } from './types';
 
 // ---- Auth ----
@@ -245,6 +249,28 @@ export async function setProviderFeature(providerId: number, feature: string, is
 
 export async function testGlmEmbedding(text: string, dimensions?: number) {
   return apiPost<GlmEmbeddingTestResult>('/admin/glm-embedding/test', { text, dimensions });
+}
+
+// ─── AI Conversations (审计) ───────────────────────────────────────────
+
+export async function listAiConversations(params?: Record<string, string | number | undefined>) {
+  return apiGet<PaginatedResponse<AiConversationListItem>>('/admin/ai/conversations', params);
+}
+
+export async function getAiConversation(conversationId: number) {
+  return apiGet<AiConversationListItem>(`/admin/ai/conversations/${conversationId}`);
+}
+
+export async function listAiConversationMessages(conversationId: number, params?: Record<string, string | number | undefined>) {
+  return apiGet<PaginatedResponse<AiConversationMessage>>(`/admin/ai/conversations/${conversationId}/messages`, params);
+}
+
+export async function listAiAgentRuns(conversationId: number) {
+  return apiGet<AiAgentRunSummary[]>(`/admin/ai/conversations/${conversationId}/runs`);
+}
+
+export async function getAiAgentRun(conversationId: number, runId: number) {
+  return apiGet<{ run: AiAgentRunSummary; tool_executions: AiToolExecution[] }>(`/admin/ai/conversations/${conversationId}/runs/${runId}`);
 }
 
 // ─── Wallet management ──────────────────────────────────────────────

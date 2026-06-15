@@ -47,6 +47,15 @@ export const queryKeys = {
   wallet: (id: number | string) => ['admin', 'wallet', String(id)] as const,
   transactions: (filters: Record<string, string | number | undefined>) => ['admin', 'transactions', filters] as const,
 
+  // AI Conversations (审计)
+  aiConversations: (filters: Record<string, string | number | undefined>) => ['admin', 'ai-conversations', filters] as const,
+  aiConversation: (id: number | string) => ['admin', 'ai-conversation', String(id)] as const,
+  aiConversationMessages: (id: number | string, filters?: Record<string, string | number | undefined>) =>
+    ['admin', 'ai-conversation', String(id), 'messages', filters ?? {}] as const,
+  aiAgentRuns: (id: number | string) => ['admin', 'ai-conversation', String(id), 'runs'] as const,
+  aiAgentRun: (convId: number | string, runId: number | string) =>
+    ['admin', 'ai-conversation', String(convId), 'runs', String(runId)] as const,
+
   // Diagnostics
   health: ['health'] as const,
   adminTest: ['admin', 'test'] as const,
