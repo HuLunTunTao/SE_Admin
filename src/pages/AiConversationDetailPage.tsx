@@ -13,38 +13,35 @@ export default function AiConversationDetailPage() {
   const convId = Number(conversationId);
   const [expandedRunId, setExpandedRunId] = useState<number | null>(null);
 
-  // ── 对话详情 ──
   const { data: conv } = useQuery({
     queryKey: queryKeys.aiConversation(convId),
     queryFn: () => getAiConversation(convId).then(r => r.data),
     enabled: !Number.isNaN(convId) && convId > 0,
   });
 
-  // ── 消息列表 ──
   const { data: msgData, isLoading: msgsLoading } = useQuery({
     queryKey: queryKeys.aiConversationMessages(convId, { page_size: 100 }),
     queryFn: () => listAiConversationMessages(convId, { page_size: 100 }).then(r => r.data),
     enabled: !Number.isNaN(convId) && convId > 0,
   });
-  const messages = msgData?.list ?? [];
 
-  // ── Agent 运行列表 ──
   const { data: runs } = useQuery({
     queryKey: queryKeys.aiAgentRuns(convId),
     queryFn: () => listAiAgentRuns(convId).then(r => r.data),
     enabled: !Number.isNaN(convId) && convId > 0,
   });
 
-  // ── 展开的 run 详情 ──
-  const { data: runDetail, isFetching: runDetailLoading } = useQuery({
-    queryKey: queryKeys.aiAgentRun(convId, expandedRunId ?? 0),
-    queryFn: () => getAiAgentRun(convId, expandedRunId!).then(r => r.data),
-    enabled: expandedRunId !== null && !Number.isNaN(convId) && convId > 0,
-  });
+  // assistant_message_id → runs 关联表
+  const runsByMessage = new Map<number, AiAgentRunSummary[]>();
+  if (runs) {
+    for (const r of runs) {
+      const list = runsByMessage.get(r.assistant_message_id) ?? [];
+      list.push(r);
+      runsByMessage.set(r.assistant_message_id, list);
+    }
+  }
 
-  const toggleRun = (runId: number) => {
-    setExpandedRunId(prev => prev === runId ? null : runId);
-  };
+  const messages = msgData?.list ?? [];
 
   if (!conv) {
     return <div className="p-8 text-center text-ink-muted">对话不存在</div>;
@@ -63,48 +60,36 @@ export default function AiConversationDetailPage() {
       />
 
       <div className="grid grid-cols-[2fr_1fr] gap-6 max-lg:grid-cols-1">
-        {/* ── 左侧：消息时间线 ── */}
+        {/* ── 左侧：统一时间线 ── */}
         <div>
           <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
-            <h3 className="font-serif text-[15px] text-ink-primary mb-4">消息记录</h3>
+            <h3 className="font-serif text-[15px] text-ink-primary mb-4">对话时间线</h3>
             {msgsLoading ? (
               <p className="text-ink-muted text-[13px]">加载中…</p>
             ) : messages.length === 0 ? (
               <p className="text-ink-muted text-[13px]">暂无消息</p>
             ) : (
-              <div className="flex flex-col gap-3">
-                {messages.map(m => (
-                  <div key={m.message_id} className={`flex ${m.role === 'user' ? 'justify-start' : 'justify-end'}`}>
-                    <div className={`max-w-[75%] rounded-sm px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap ${
-                      m.role === 'user'
-                        ? 'bg-paper-surface border border-border-hairline text-ink-primary'
-                        : m.status === 'failed'
-                          ? 'bg-danger-wash border border-danger text-ink-primary'
-                          : 'bg-cau-green-wash border border-cau-green text-ink-primary'
-                    }`}>
-                      <div>{m.content_markdown || (m.status === 'pending' ? '（生成中…）' : '（空内容）')}</div>
-                      {m.role === 'assistant' && m.retrieved_item_ids.length > 0 && (
-                        <div className="mt-1.5 pt-1.5 border-t border-black/10 text-[11px] text-ink-muted">
-                          检索商品: {m.retrieved_item_ids.join(', ')}
-                        </div>
-                      )}
-                      <div className="mt-1 text-[10px] text-ink-muted text-right">
-                        {m.role === 'user' ? '用户' : 'AI'}
-                        {m.status === 'failed' && ` · 失败(${m.error_code ?? '未知'})`}
-                        {m.status === 'pending' && ' · 生成中'}
-                        {' · '}{formatUnixSeconds(m.created_at)}
-                      </div>
-                    </div>
-                  </div>
-                ))}
+              <div className="flex flex-col gap-4">
+                {messages.map(m => {
+                  const msgRuns = m.role === 'assistant' ? (runsByMessage.get(m.message_id) ?? []) : [];
+                  return (
+                    <TimelineMessage
+                      key={m.message_id}
+                      message={m}
+                      runs={msgRuns}
+                      expandedRunId={expandedRunId}
+                      convId={convId}
+                      onToggleRun={setExpandedRunId}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>
         </div>
 
-        {/* ── 右侧：元数据面板 ── */}
+        {/* ── 右侧：对话元数据 ── */}
         <div className="flex flex-col gap-4">
-          {/* 对话信息 */}
           <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
             <h3 className="font-serif text-[15px] text-ink-primary mb-3">对话信息</h3>
             <div className="text-[13px] space-y-1.5">
@@ -116,61 +101,10 @@ export default function AiConversationDetailPage() {
                 <StatusBadge status={conv.status === 'active' ? 'success' : 'muted'} />
               </div>
               <div><span className="text-ink-muted">消息数: </span><span className="text-ink-primary">{conv.message_count}</span></div>
+              <div><span className="text-ink-muted">Agent 运行: </span><span className="text-ink-primary">{runs?.length ?? 0} 次</span></div>
               <div><span className="text-ink-muted">创建时间: </span><span className="text-ink-primary">{formatUnixSeconds(conv.created_at)}</span></div>
               <div><span className="text-ink-muted">最后活跃: </span><span className="text-ink-primary">{formatUnixSeconds(conv.last_message_at)}</span></div>
             </div>
-          </div>
-
-          {/* Agent 运行列表 */}
-          <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
-            <h3 className="font-serif text-[15px] text-ink-primary mb-3">Agent 运行记录</h3>
-            {!runs || runs.length === 0 ? (
-              <p className="text-ink-muted text-[13px]">暂无运行记录</p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {runs.map(run => (
-                  <div key={run.run_id}>
-                    <button
-                      onClick={() => toggleRun(run.run_id)}
-                      className="w-full text-left bg-paper-bg border border-border-hairline rounded-sm p-3 cursor-pointer hover:border-cau-green transition-colors"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <StatusBadge status={
-                            run.status === 'completed' ? 'success' :
-                            run.status === 'failed' ? 'danger' :
-                            run.status === 'cancelled' ? 'warning' : 'info'
-                          } />
-                          <span className="text-[13px] text-ink-primary font-medium">Run #{run.run_id}</span>
-                          {run.model_name && <span className="text-[11px] text-ink-muted">{run.model_name}</span>}
-                        </div>
-                        <span className="text-[10px] text-ink-muted">
-                          {run.started_at ? formatUnixSeconds(run.started_at) : '—'}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 flex gap-4 text-[11px] text-ink-muted">
-                        <span>LLM 调用: {run.model_call_count}</span>
-                        <span>工具调用: {run.tool_call_count}</span>
-                        {run.stop_reason && <span>终止原因: {run.stop_reason}</span>}
-                      </div>
-                    </button>
-
-                    {/* 展开的工具调用详情 */}
-                    {expandedRunId === run.run_id && (
-                      <div className="mt-1 ml-2 border-l-2 border-cau-green pl-3">
-                        {runDetailLoading ? (
-                          <p className="text-ink-muted text-[12px] py-2">加载中…</p>
-                        ) : runDetail?.tool_executions && runDetail.tool_executions.length > 0 ? (
-                          <ToolExecutionList tools={runDetail.tool_executions} />
-                        ) : (
-                          <p className="text-ink-muted text-[12px] py-2">无工具调用记录</p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -178,45 +112,177 @@ export default function AiConversationDetailPage() {
   );
 }
 
-// ─── 工具执行子组件 ────────────────────────────────────────────────
+// ─── 时间线消息组件 ──────────────────────────────────────────────
 
-function ToolExecutionList({ tools }: { tools: AiToolExecution[] }) {
-  const [expandedToolId, setExpandedToolId] = useState<number | null>(null);
+interface AiMessageItem {
+  message_id: number;
+  role: 'user' | 'assistant';
+  content_markdown: string;
+  status: string;
+  retrieved_item_ids: number[];
+  error_code: string | null;
+  created_at: number;
+}
+
+function TimelineMessage({
+  message,
+  runs,
+  expandedRunId,
+  convId,
+  onToggleRun,
+}: {
+  message: AiMessageItem;
+  runs: AiAgentRunSummary[];
+  expandedRunId: number | null;
+  convId: number;
+  onToggleRun: (id: number | null) => void;
+}) {
+  const isUser = message.role === 'user';
 
   return (
-    <div className="flex flex-col gap-1.5 py-1">
-      {tools.map(t => (
-        <div key={t.tool_execution_id}>
-          <button
-            onClick={() => setExpandedToolId(prev => prev === t.tool_execution_id ? null : t.tool_execution_id)}
-            className="w-full text-left flex items-center gap-2 py-1 text-[12px] cursor-pointer hover:opacity-70"
-          >
-            <StatusBadge status={t.status === 'completed' ? 'success' : 'danger'} />
-            <span className="text-ink-primary font-medium">{t.tool_name}</span>
-            {t.duration_ms !== null && (
-              <span className="text-ink-muted">{t.duration_ms}ms</span>
-            )}
-          </button>
-          {expandedToolId === t.tool_execution_id && (
-            <div className="ml-6 mt-1 mb-2 text-[11px] space-y-1.5">
-              <div>
-                <span className="text-ink-muted">参数: </span>
-                <pre className="text-ink-primary bg-paper-bg rounded-sm p-1.5 mt-0.5 overflow-x-auto text-[11px]">
-                  {JSON.stringify(t.arguments_json, null, 2)}
-                </pre>
-              </div>
-              {t.result_summary_json && (
-                <div>
-                  <span className="text-ink-muted">结果摘要: </span>
-                  <pre className="text-ink-primary bg-paper-bg rounded-sm p-1.5 mt-0.5 overflow-x-auto text-[11px]">
-                    {JSON.stringify(t.result_summary_json, null, 2)}
-                  </pre>
-                </div>
-              )}
+    <div className={`flex ${isUser ? 'justify-start' : 'justify-end'}`}>
+      <div className="max-w-[75%] min-w-[40%]">
+        {/* 消息气泡 */}
+        <div className={`rounded-sm px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap ${
+          isUser
+            ? 'bg-paper-surface border border-border-hairline text-ink-primary'
+            : message.status === 'failed'
+              ? 'bg-danger-wash border border-danger text-ink-primary'
+              : 'bg-cau-green-wash border border-cau-green text-ink-primary'
+        }`}>
+          <div>{message.content_markdown || (message.status === 'pending' ? '（生成中…）' : '（空内容）')}</div>
+          {message.retrieved_item_ids.length > 0 && (
+            <div className="mt-1.5 pt-1.5 border-t border-black/10 text-[11px] text-ink-muted">
+              检索商品: {message.retrieved_item_ids.join(', ')}
+            </div>
+          )}
+          <div className="mt-1 text-[10px] text-ink-muted text-right">
+            {isUser ? '用户' : 'AI'}
+            {message.status === 'failed' && ` · 失败(${message.error_code ?? '未知'})`}
+            {message.status === 'pending' && ' · 生成中'}
+            {' · '}{formatUnixSeconds(message.created_at)}
+          </div>
+        </div>
+
+        {/* AI 消息内嵌 Agent 运行记录 */}
+        {!isUser && runs.length > 0 && (
+          <div className="mt-1.5 ml-1 border-l-2 border-cau-green/30 pl-3">
+            {runs.map(run => (
+              <AgentRunCard
+                key={run.run_id}
+                run={run}
+                expanded={expandedRunId === run.run_id}
+                convId={convId}
+                onToggle={() => onToggleRun(expandedRunId === run.run_id ? null : run.run_id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Agent 运行卡片 ──────────────────────────────────────────────
+
+function AgentRunCard({
+  run,
+  expanded,
+  convId,
+  onToggle,
+}: {
+  run: AiAgentRunSummary;
+  expanded: boolean;
+  convId: number;
+  onToggle: () => void;
+}) {
+  const statusVariant =
+    run.status === 'completed' ? 'success' :
+    run.status === 'failed' ? 'danger' :
+    run.status === 'cancelled' ? 'warning' : 'info';
+
+  // 懒加载工具调用详情
+  const { data: runDetail, isFetching } = useQuery({
+    queryKey: queryKeys.aiAgentRun(convId, run.run_id),
+    queryFn: () => getAiAgentRun(convId, run.run_id).then(r => r.data),
+    enabled: expanded,
+  });
+
+  return (
+    <div className="text-[11px]">
+      <button
+        onClick={onToggle}
+        className="w-full text-left flex items-center gap-2 py-1 cursor-pointer hover:opacity-70 group"
+      >
+        <StatusBadge status={statusVariant} />
+        <span className="text-ink-primary font-medium">Run #{run.run_id}</span>
+        {run.model_name && <span className="text-ink-muted">{run.model_name}</span>}
+        <span className="text-ink-muted">
+          · {run.model_call_count} LLM · {run.tool_call_count} tools
+        </span>
+        {run.stop_reason && (
+          <span className="text-ink-muted">· {run.stop_reason}</span>
+        )}
+        <span className="text-ink-muted ml-auto group-hover:text-cau-green transition-colors">
+          {expanded ? '▲' : '▶'}
+        </span>
+      </button>
+
+      {expanded && (
+        <div className="ml-4 mb-2">
+          {isFetching ? (
+            <p className="text-ink-muted py-1">加载工具调用…</p>
+          ) : runDetail?.tool_executions && runDetail.tool_executions.length > 0 ? (
+            <div className="flex flex-col gap-1">
+              {runDetail.tool_executions.map(t => (
+                <ToolCallItem key={t.tool_execution_id} tool={t} />
+              ))}
+            </div>
+          ) : (
+            <p className="text-ink-muted py-1">无工具调用记录</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── 工具调用项 ──────────────────────────────────────────────────
+
+function ToolCallItem({ tool }: { tool: AiToolExecution }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div>
+      <button
+        onClick={() => setOpen(prev => !prev)}
+        className="w-full text-left flex items-center gap-1.5 py-0.5 cursor-pointer hover:opacity-70"
+      >
+        <span className="text-[10px] text-ink-muted">{open ? '▼' : '▶'}</span>
+        <span className="text-ink-muted">🔧</span>
+        <span className="text-ink-primary">{tool.tool_name}</span>
+        {tool.duration_ms !== null && (
+          <span className="text-ink-muted">{tool.duration_ms}ms</span>
+        )}
+      </button>
+      {open && (
+        <div className="ml-6 mb-1.5 text-[11px] space-y-1.5">
+          <div>
+            <span className="text-ink-muted">参数:</span>
+            <pre className="text-ink-primary bg-paper-bg rounded-sm p-1.5 mt-0.5 overflow-x-auto text-[11px] max-h-32 overflow-y-auto">
+              {JSON.stringify(tool.arguments_json, null, 2)}
+            </pre>
+          </div>
+          {tool.result_summary_json && (
+            <div>
+              <span className="text-ink-muted">结果:</span>
+              <pre className="text-ink-primary bg-paper-bg rounded-sm p-1.5 mt-0.5 overflow-x-auto text-[11px] max-h-48 overflow-y-auto">
+                {JSON.stringify(tool.result_summary_json as object, null, 2)}
+              </pre>
             </div>
           )}
         </div>
-      ))}
+      )}
     </div>
   );
 }

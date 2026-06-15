@@ -417,6 +417,7 @@ export interface AiConversationMessage {
 
 export interface AiAgentRunSummary {
   run_id: number;
+  assistant_message_id: number;
   status: string;
   model_name: string | null;
   model_call_count: number;
