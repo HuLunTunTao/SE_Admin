@@ -41,6 +41,7 @@ export default function AiConfigPage() {
   const [formModelName, setFormModelName] = useState('');
   const [formHasVision, setFormHasVision] = useState(false);
   const [formIsActive, setFormIsActive] = useState(true);
+  const [formSupportsTools, setFormSupportsTools] = useState(false);
 
   // ── Feature bindings state ──
   const [featureStates, setFeatureStates] = useState<Record<number, Record<string, boolean>>>({});
@@ -87,6 +88,7 @@ export default function AiConfigPage() {
     setFormModelName(p.model_name);
     setFormHasVision(p.has_vision);
     setFormIsActive(p.is_active);
+    setFormSupportsTools(p.supports_tools ?? false);
     setModalOpen(true);
   }
 
@@ -105,6 +107,7 @@ export default function AiConfigPage() {
         model_name: formModelName,
         has_vision: formHasVision,
         is_active: formIsActive,
+        supports_tools: formSupportsTools,
       }),
     onSuccess: () => {
       showToast('AI 提供商已创建', 'success');
@@ -122,6 +125,7 @@ export default function AiConfigPage() {
         model_name: formModelName,
         has_vision: formHasVision,
         is_active: formIsActive,
+        supports_tools: formSupportsTools,
       };
       if (formApiKey) payload.api_key = formApiKey;
       return updateAiProvider(editingId!, payload as Parameters<typeof updateAiProvider>[1]);
@@ -201,6 +205,7 @@ export default function AiConfigPage() {
               <th className="p-2.5 font-normal">Base URL</th>
               <th className="p-2.5 font-normal w-16 text-center">视觉</th>
               <th className="p-2.5 font-normal w-16 text-center">状态</th>
+              <th className="p-2.5 font-normal w-12 text-center">工具</th>
               <th className="p-2.5 font-normal text-center">功能绑定</th>
               <th className="p-2.5 font-normal w-16 text-center">操作</th>
             </tr>
@@ -208,11 +213,11 @@ export default function AiConfigPage() {
           <tbody>
             {isLoading ? (
               <tr className="border-t border-border-hairline">
-                <td colSpan={7} className="p-4 text-center text-ink-muted">加载中…</td>
+                <td colSpan={8} className="p-4 text-center text-ink-muted">加载中…</td>
               </tr>
             ) : providers.length === 0 ? (
               <tr className="border-t border-border-hairline">
-                <td colSpan={7} className="p-4 text-center text-ink-muted">暂无 AI 提供商配置</td>
+                <td colSpan={8} className="p-4 text-center text-ink-muted">暂无 AI 提供商配置</td>
               </tr>
             ) : (
               providers.map((p) => (
@@ -233,6 +238,13 @@ export default function AiConfigPage() {
                         <span className="text-cau-green text-[11px]">启用</span>
                       ) : (
                         <span className="text-ink-muted text-[11px]">停用</span>
+                      )}
+                    </td>
+                    <td className="p-2.5 text-center">
+                      {p.supports_tools ? (
+                        <span className="text-cau-green text-[11px]">●</span>
+                      ) : (
+                        <span className="text-ink-muted text-[11px]">—</span>
                       )}
                     </td>
                     <td className="p-2.5 text-center">
@@ -271,7 +283,7 @@ export default function AiConfigPage() {
                   {/* Test result row */}
                   {testResults[p.id] !== undefined && (
                     <tr key={`${p.id}-test`} className="border-t border-border-hairline bg-paper-bg">
-                      <td colSpan={7} className="p-2.5">
+                      <td colSpan={8} className="p-2.5">
                         {typeof testResults[p.id] === 'string' ? (
                           <span className="text-[12px] text-danger">{testResults[p.id] as string}</span>
                         ) : (
@@ -374,6 +386,15 @@ export default function AiConfigPage() {
                     onChange={(e) => setFormIsActive(e.target.checked)}
                   />
                   启用
+                </label>
+                <label className="flex items-center gap-2 text-[13px] text-ink-primary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="accent-cau-green"
+                    checked={formSupportsTools}
+                    onChange={(e) => setFormSupportsTools(e.target.checked)}
+                  />
+                  支持工具调用
                 </label>
               </div>
             </div>

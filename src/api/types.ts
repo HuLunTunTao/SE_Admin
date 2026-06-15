@@ -362,6 +362,7 @@ export interface AiProvider {
   model_name: string;
   has_vision: boolean;
   is_active: boolean;
+  supports_tools: boolean;
   created_at: number;
   updated_at: number;
 }
@@ -382,6 +383,7 @@ export interface UpdateAiProviderInput {
   model_name?: string;
   has_vision?: boolean;
   is_active?: boolean;
+  supports_tools?: boolean;
 }
 
 export interface AiProviderTestResult {
