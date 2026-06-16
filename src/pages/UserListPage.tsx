@@ -36,7 +36,7 @@ export default function UserListPage() {
 
   const updateParams = (updates: Record<string, string>) => {
     const p = new URLSearchParams(searchParams);
-    Object.entries(updates).forEach(([k, v]) => { if (v) p.set(k, v); else p.delete(k); });
+    Object.entries(updates).forEach(([k, v]) => { p.set(k, v); });
     if (!updates.page) p.set('page', '1');
     setSearchParams(p);
   };
