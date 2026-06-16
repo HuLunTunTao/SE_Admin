@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getItem, reviewItem, offShelfItem, restoreItem, reindexItemText, reindexItemImage } from '@/api/admin-api';
+import { getItem, reviewItem, offShelfItem, restoreItem, reindexItemText, reindexItemImage, reindexItemPreference } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/components/data-display/StatusBadge';
@@ -45,6 +45,11 @@ export default function ItemDetailPage() {
   const reindexImageMutation = useMutation({
     mutationFn: () => reindexItemImage(Number(itemId)),
     onSuccess: () => showToast('图像向量重新生成任务已提交', 'success'),
+    onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
+  });
+  const reindexPreferenceMutation = useMutation({
+    mutationFn: () => reindexItemPreference(Number(itemId)),
+    onSuccess: () => showToast('偏好向量重新生成任务已提交', 'success'),
     onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error'),
   });
 
@@ -104,6 +109,13 @@ export default function ItemDetailPage() {
               onClick={() => reindexImageMutation.mutate()}
             >
               {reindexImageMutation.isPending ? '提交中…' : '重新生成图像向量'}
+            </button>
+            <button
+              className="h-8 border border-border-hairline bg-paper-bright text-ink-secondary rounded-sm text-[13px] cursor-pointer"
+              disabled={reindexPreferenceMutation.isPending}
+              onClick={() => reindexPreferenceMutation.mutate()}
+            >
+              {reindexPreferenceMutation.isPending ? '提交中…' : '重新生成偏好向量'}
             </button>
           </div>
 

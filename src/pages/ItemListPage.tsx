@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
-import { listItems, reindexAllText, backfillMissingEmbeddings } from '@/api/admin-api';
+import { listItems, reindexAllText, backfillMissingEmbeddings, reindexAllPreference, backfillMissingPreferenceEmbeddings, reindexAllImage, backfillMissingImageEmbeddings } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
 import { DataTable } from '@/components/data-display/DataTable';
 import { StatusBadge } from '@/components/data-display/StatusBadge';
@@ -34,9 +34,35 @@ export default function ItemListPage() {
 
   const backfillMutation = useMutation({
     mutationFn: () => backfillMissingEmbeddings(),
-    onSuccess: (res) => showToast(`已入队 ${res.data.enqueued} 个缺失向量的商品`, 'success'),
+    onSuccess: (res) => showToast(`已入队 ${res.data.enqueued} 个缺失文字向量的商品`, 'success'),
     onError: () => showToast('补全失败', 'error'),
   });
+
+  const bulkReindexPreferenceMutation = useMutation({
+    mutationFn: () => reindexAllPreference(status || undefined),
+    onSuccess: (res) => showToast(`已入队 ${res.data.enqueued} 件商品的偏好向量生成任务`, 'success'),
+    onError: () => showToast('批量入队失败', 'error'),
+  });
+
+  const backfillPreferenceMutation = useMutation({
+    mutationFn: () => backfillMissingPreferenceEmbeddings(),
+    onSuccess: (res) => showToast(`已入队 ${res.data.enqueued} 个缺失偏好向量的商品`, 'success'),
+    onError: () => showToast('补全失败', 'error'),
+  });
+
+  const bulkReindexImageMutation = useMutation({
+    mutationFn: () => reindexAllImage(status || undefined),
+    onSuccess: (res) => showToast(`已入队 ${res.data.enqueued} 件商品的图片向量生成任务`, 'success'),
+    onError: () => showToast('批量入队失败', 'error'),
+  });
+
+  const backfillImageMutation = useMutation({
+    mutationFn: () => backfillMissingImageEmbeddings(),
+    onSuccess: (res) => showToast(`已入队 ${res.data.enqueued} 个缺失图片向量的商品`, 'success'),
+    onError: () => showToast('补全失败', 'error'),
+  });
+
+  const statusLabel = status === '' ? '全部' : (STATUS_OPTIONS.find(o => o.value === status)?.label ?? status);
 
   const from = `/items?${searchParams.toString()}`;
   const columns: Column<ItemListItem>[] = [
@@ -74,28 +100,51 @@ export default function ItemListPage() {
         <div className="flex gap-2">
           <input className="h-9 px-3 border border-border-hairline rounded-sm text-sm bg-paper-bright flex-1 max-w-80 focus:outline-none focus:border-cau-green" placeholder="搜索商品名称…" value={kw} onChange={e => setKw(e.target.value)} onKeyDown={e => e.key === 'Enter' && updateParams({ keyword: kw })} />
           <button className="px-4 h-9 bg-cau-green text-white rounded-sm text-[13px] cursor-pointer" onClick={() => updateParams({ keyword: kw })}>搜索</button>
-          <button
-            className="px-4 h-9 border border-cau-gold text-cau-gold rounded-sm text-[13px] cursor-pointer"
-            disabled={bulkReindexMutation.isPending}
-            onClick={() => {
-              if (confirm(`确认为当前筛选的 ${status === '' ? '全部' : STATUS_OPTIONS.find(o => o.value === status)?.label} 商品批量生成文字向量？`)) {
-                bulkReindexMutation.mutate();
-              }
-            }}
-          >
-            {bulkReindexMutation.isPending ? '提交中…' : '一键生成文字向量'}
-          </button>
-          <button
-            className="px-4 h-9 border border-border-hairline rounded-sm text-[13px] text-ink-primary cursor-pointer hover:bg-paper-bg disabled:opacity-40"
-            disabled={backfillMutation.isPending}
-            onClick={() => {
-              if (confirm('确定要为所有缺失文本向量的在售商品补全向量？')) {
-                backfillMutation.mutate();
-              }
-            }}
-          >
-            {backfillMutation.isPending ? '入队中…' : '补全文本向量'}
-          </button>
+        </div>
+
+        {/* ── 向量管理 ── */}
+        <div className="mt-4 p-4 border border-border-hairline rounded-sm bg-paper-surface">
+          <h3 className="text-sm text-ink-primary mb-3">向量管理（当前筛选：{statusLabel}）</h3>
+          <div className="grid grid-cols-[repeat(2,auto)] gap-x-3 gap-y-2">
+            {/* 文本向量 */}
+            <span className="text-[12px] text-ink-muted self-center font-medium uppercase tracking-wider whitespace-nowrap">文本向量</span>
+            <div className="flex gap-2">
+              <button className="px-3 h-8 border border-border-hairline rounded-sm text-[12px] text-ink-secondary cursor-pointer hover:bg-paper-bg disabled:opacity-40" disabled={bulkReindexMutation.isPending}
+                onClick={() => { if (confirm(`确认为「${statusLabel}」商品一键重新生成文本向量？`)) bulkReindexMutation.mutate(); }}>
+                {bulkReindexMutation.isPending ? '提交中…' : '一键重新生成商品文本向量'}
+              </button>
+              <button className="px-3 h-8 border border-border-hairline rounded-sm text-[12px] text-ink-secondary cursor-pointer hover:bg-paper-bg disabled:opacity-40" disabled={backfillMutation.isPending}
+                onClick={() => { if (confirm('确定要为所有缺失文本向量的在售商品补全？')) backfillMutation.mutate(); }}>
+                {backfillMutation.isPending ? '入队中…' : '一键重补齐缺失商品文本向量'}
+              </button>
+            </div>
+
+            {/* 偏好向量 */}
+            <span className="text-[12px] text-ink-muted self-center font-medium uppercase tracking-wider whitespace-nowrap">偏好向量</span>
+            <div className="flex gap-2">
+              <button className="px-3 h-8 border border-border-hairline rounded-sm text-[12px] text-ink-secondary cursor-pointer hover:bg-paper-bg disabled:opacity-40" disabled={bulkReindexPreferenceMutation.isPending}
+                onClick={() => { if (confirm(`确认为「${statusLabel}」商品一键重新生成偏好向量？`)) bulkReindexPreferenceMutation.mutate(); }}>
+                {bulkReindexPreferenceMutation.isPending ? '提交中…' : '一键重新生成商品偏好向量'}
+              </button>
+              <button className="px-3 h-8 border border-border-hairline rounded-sm text-[12px] text-ink-secondary cursor-pointer hover:bg-paper-bg disabled:opacity-40" disabled={backfillPreferenceMutation.isPending}
+                onClick={() => { if (confirm('确定要为所有缺失偏好向量的在售商品补全？')) backfillPreferenceMutation.mutate(); }}>
+                {backfillPreferenceMutation.isPending ? '入队中…' : '一键重补齐缺失商品偏好向量'}
+              </button>
+            </div>
+
+            {/* 图片向量 */}
+            <span className="text-[12px] text-ink-muted self-center font-medium uppercase tracking-wider whitespace-nowrap">图片向量</span>
+            <div className="flex gap-2">
+              <button className="px-3 h-8 border border-border-hairline rounded-sm text-[12px] text-ink-secondary cursor-pointer hover:bg-paper-bg disabled:opacity-40" disabled={bulkReindexImageMutation.isPending}
+                onClick={() => { if (confirm(`确认为「${statusLabel}」商品一键重新生成图片向量？`)) bulkReindexImageMutation.mutate(); }}>
+                {bulkReindexImageMutation.isPending ? '提交中…' : '一键重新生成商品图片向量'}
+              </button>
+              <button className="px-3 h-8 border border-border-hairline rounded-sm text-[12px] text-ink-secondary cursor-pointer hover:bg-paper-bg disabled:opacity-40" disabled={backfillImageMutation.isPending}
+                onClick={() => { if (confirm('确定要为所有缺失图片向量的在售商品补全？')) backfillImageMutation.mutate(); }}>
+                {backfillImageMutation.isPending ? '入队中…' : '一键重补齐缺失商品图片向量'}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <DataTable columns={columns} data={data?.list} loading={isLoading} error={error ? '加载失败' : null} onRetry={() => refetch()}
