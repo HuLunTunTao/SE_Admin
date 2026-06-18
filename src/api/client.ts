@@ -99,6 +99,7 @@ function mapErrorMessage(code: number, httpStatus: number): ApiError['message'] 
   if (httpStatus === 403 || code === 403) return 'forbidden';
   if (httpStatus === 404 || code === 404) return 'not_found';
   if (httpStatus === 409 || code === 409) return 'conflict';
+  if (httpStatus === 400 && code === 400) return 'invalid_params';
   if (httpStatus >= 500) return 'internal_error';
   return 'internal_error';
 }

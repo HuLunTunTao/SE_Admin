@@ -11,7 +11,8 @@ export interface ApiEnvelope<T> {
 
 export type ApiErrorMessage =
   | 'invalid_params' | 'unauthorized' | 'forbidden'
-  | 'not_found' | 'conflict' | 'internal_error' | 'network_error';
+  | 'not_found' | 'conflict' | 'internal_error' | 'network_error'
+  | 'content_blocked';
 
 export interface ApiError {
   http_status: number | null;
@@ -435,4 +436,12 @@ export interface AiToolExecution {
   status: string;
   result_summary_json: unknown | null;
   duration_ms: number | null;
+}
+
+// ─── Banned Keywords ────────────────────────────────────────────────────
+
+export interface BannedKeyword {
+  keyword_id: number;
+  keyword: string;
+  created_at: number;
 }

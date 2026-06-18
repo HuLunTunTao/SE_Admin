@@ -59,4 +59,8 @@ export const queryKeys = {
   // Diagnostics
   health: ['health'] as const,
   adminTest: ['admin', 'test'] as const,
+
+  // Banned Keywords
+  bannedKeywords: (filters?: Record<string, string | number | undefined>) =>
+    ['admin', 'banned-keywords', filters ?? {}] as const,
 };

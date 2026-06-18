@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { NotConnectedPanel, NotConnectedAction } from '@/components/feedback/NotConnected';
 import { useToast } from '@/components/feedback/useToast';
+import { listBannedKeywords, createBannedKeyword, deleteBannedKeyword } from '@/api/admin-api';
+import { queryKeys } from '@/api/query-keys';
+import type { ApiError } from '@/api/types';
 
 function CategorySection() {
   const { showToast } = useToast();
@@ -49,38 +53,146 @@ function CategorySection() {
 
 function KeywordsSection() {
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const [keyword, setKeyword] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: queryKeys.bannedKeywords({ keyword: searchTerm || undefined, page, page_size: pageSize }),
+    queryFn: () => listBannedKeywords({ keyword: searchTerm || undefined, page, page_size: pageSize }),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (kw: string) => createBannedKeyword(kw),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'banned-keywords'] });
+      setKeyword('');
+      showToast('违禁词已添加', 'success');
+    },
+    onError: (err: ApiError) => {
+      showToast(err.message === 'conflict' ? '违禁词已存在' : '添加失败', 'warning');
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteBannedKeyword(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'banned-keywords'] });
+      showToast('违禁词已删除', 'success');
+    },
+    onError: () => showToast('删除失败', 'warning'),
+  });
+
+  const handleSearch = () => {
+    setSearchTerm(keyword);
+    setPage(1);
+  };
+
+  const handleAdd = () => {
+    const trimmed = keyword.trim();
+    if (trimmed.length === 0) {
+      showToast('请输入关键词', 'warning');
+      return;
+    }
+    createMutation.mutate(trimmed);
+  };
+
+  const handleDelete = (id: number) => {
+    deleteMutation.mutate(id);
+  };
+
+  const list = data?.data?.list ?? [];
+  const pagination = data?.data?.pagination;
+  const totalPages = pagination?.total_pages ?? 1;
+
   return (
     <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
       <h3 className="text-[15px] font-serif mb-2">违禁词管理</h3>
-      <p className="text-[12px] text-ink-muted mb-3">管理商品和消息中的违禁词列表，支持模糊匹配。</p>
+      <p className="text-[12px] text-ink-muted mb-3">管理商品发布/编辑和评价提交中的违禁词列表，命中即拦截。</p>
       <div className="flex gap-2 mb-3">
-        <input className="h-8 px-3 border border-border-hairline rounded-sm text-[13px] bg-paper-bright focus:outline-none focus:border-cau-green w-56" placeholder="搜索关键词..." value={keyword} onChange={e => setKeyword(e.target.value)} />
-        <div onClick={() => showToast('当前功能未接入', 'warning')}><NotConnectedAction label="添加" /></div>
-        <div onClick={() => showToast('当前功能未接入', 'warning')}><NotConnectedAction label="批量导入" /></div>
+        <input
+          className="h-8 px-3 border border-border-hairline rounded-sm text-[13px] bg-paper-bright focus:outline-none focus:border-cau-green w-56"
+          placeholder="搜索关键词..."
+          value={keyword}
+          onChange={e => setKeyword(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') handleSearch(); }}
+        />
+        <button onClick={handleSearch} className="px-3 py-1 border border-border-hairline rounded-sm text-[13px] hover:bg-paper-bg">搜索</button>
+        <button
+          onClick={handleAdd}
+          disabled={createMutation.isPending}
+          className="px-3 py-1 border border-cau-green rounded-sm text-[13px] text-cau-green hover:bg-cau-green-wash disabled:opacity-50"
+        >
+          {createMutation.isPending ? '添加中...' : '添加'}
+        </button>
       </div>
       <div className="overflow-hidden rounded-sm border border-border-hairline">
         <table className="w-full text-[13px]">
           <thead>
             <tr className="text-ink-muted text-left bg-paper-bg">
               <th className="p-2 font-normal">关键词</th>
-              <th className="p-2 font-normal">创建时间</th>
-              <th className="p-2 font-normal w-20">状态</th>
+              <th className="p-2 font-normal w-44">创建时间</th>
               <th className="p-2 font-normal w-16">操作</th>
             </tr>
           </thead>
           <tbody>
-            <tr className="border-t border-border-hairline">
-              <td colSpan={4} className="p-4 text-center text-ink-muted text-[13px]">功能未接入 — 暂无数据</td>
-            </tr>
+            {isLoading && (
+              <tr className="border-t border-border-hairline">
+                <td colSpan={3} className="p-4 text-center text-ink-muted text-[13px]">加载中...</td>
+              </tr>
+            )}
+            {isError && (
+              <tr className="border-t border-border-hairline">
+                <td colSpan={3} className="p-4 text-center text-ink-muted text-[13px]">加载失败，请重试</td>
+              </tr>
+            )}
+            {!isLoading && !isError && list.length === 0 && (
+              <tr className="border-t border-border-hairline">
+                <td colSpan={3} className="p-4 text-center text-ink-muted text-[13px]">暂无违禁词</td>
+              </tr>
+            )}
+            {!isLoading && !isError && list.map((kw) => (
+              <tr key={kw.keyword_id} className="border-t border-border-hairline">
+                <td className="p-2 text-ink-secondary">{kw.keyword}</td>
+                <td className="p-2 text-ink-muted">{new Date(kw.created_at * 1000).toLocaleString('zh-CN')}</td>
+                <td className="p-2">
+                  <button
+                    onClick={() => handleDelete(kw.keyword_id)}
+                    disabled={deleteMutation.isPending}
+                    className="text-red-600 text-[12px] hover:underline disabled:opacity-50"
+                  >
+                    删除
+                  </button>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
-      <div className="mt-2">
-        <NotConnectedPanel title="违禁词管理接口未接入" missingApis={['GET /admin/banned_keywords', 'POST /admin/banned_keywords']}>
-          <p>当前后端未实现违禁词管理接口。</p>
-        </NotConnectedPanel>
-      </div>
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-3 text-[13px] text-ink-muted">
+          <span>共 {pagination?.total ?? 0} 条</span>
+          <div className="flex gap-1">
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="px-2 py-0.5 border border-border-hairline rounded-sm disabled:opacity-30 hover:bg-paper-bg"
+            >
+              上一页
+            </button>
+            <span className="px-2 py-0.5">{page} / {totalPages}</span>
+            <button
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="px-2 py-0.5 border border-border-hairline rounded-sm disabled:opacity-30 hover:bg-paper-bg"
+            >
+              下一页
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

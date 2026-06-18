@@ -39,6 +39,7 @@ import type {
   AiConversationMessage,
   AiAgentRunSummary,
   AiToolExecution,
+  BannedKeyword,
 } from './types';
 
 // ---- Auth ----
@@ -332,4 +333,22 @@ export async function reindexAllImage(status?: string) {
 
 export async function backfillMissingImageEmbeddings() {
   return apiPost<{ enqueued: number; total: number }>('/admin/items/backfill-missing-image-embeddings');
+}
+
+// ─── Banned Keywords ──────────────────────────────────────────────────
+
+export async function listBannedKeywords(params?: {
+  keyword?: string;
+  page?: number;
+  page_size?: number;
+}) {
+  return apiGet<PaginatedResponse<BannedKeyword>>('/admin/banned_keywords', params as Record<string, string | number | undefined>);
+}
+
+export async function createBannedKeyword(keyword: string) {
+  return apiPost<BannedKeyword>('/admin/banned_keywords', { keyword });
+}
+
+export async function deleteBannedKeyword(keywordId: number) {
+  return apiPost<null>(`/admin/banned_keywords/${keywordId}/delete`);
 }
