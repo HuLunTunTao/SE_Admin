@@ -91,6 +91,13 @@ export interface UserUnbanResult {
   status: 'active';
 }
 
+// 撤销邮箱验证(调试用):置空 email + emailVerifiedAt 后返回(均为 null)
+export interface UserEmailUnverifyResult {
+  user_id: number;
+  email: string | null;
+  email_verified_at: number | null;
+}
+
 // ---- Punishment ----
 export interface Punishment {
   punishment_id: number;

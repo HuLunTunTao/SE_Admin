@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getUser, banUser, unbanUser, listUserPunishments, listUserItems, listUserOrders } from '@/api/admin-api';
+import { getUser, banUser, unbanUser, revokeEmailVerification, listUserPunishments, listUserItems, listUserOrders } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/components/data-display/StatusBadge';
@@ -18,6 +18,7 @@ export default function UserDetailPage() {
   const { showToast } = useToast();
   const [banDialog, setBanDialog] = useState(false);
   const [unbanDialog, setUnbanDialog] = useState(false);
+  const [revokeEmailDialog, setRevokeEmailDialog] = useState(false);
   const [duration, setDuration] = useState(7);
   const [tab, setTab] = useState<'punishments' | 'items' | 'orders'>('punishments');
 
@@ -28,6 +29,7 @@ export default function UserDetailPage() {
 
   const banMutation = useMutation({ mutationFn: (reason: string) => banUser(userId!, reason, duration), onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.user(userId!) }); setBanDialog(false); showToast('已封禁', 'success'); }, onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error') });
   const unbanMutation = useMutation({ mutationFn: () => unbanUser(userId!), onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.user(userId!) }); setUnbanDialog(false); showToast('已解封', 'success'); }, onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error') });
+  const revokeEmailMutation = useMutation({ mutationFn: () => revokeEmailVerification(userId!), onSuccess: () => { queryClient.invalidateQueries({ queryKey: queryKeys.user(userId!) }); setRevokeEmailDialog(false); showToast('已撤销邮箱验证（用户需重新登录生效）', 'success'); }, onError: (err: ApiError) => showToast(err.detail || '操作失败', 'error') });
 
   if (isLoading) return <div className="p-10 text-ink-muted">加载中…</div>;
   if (userError) {
@@ -81,6 +83,7 @@ export default function UserDetailPage() {
                 <button onClick={() => setBanDialog(true)} className="h-9 bg-danger text-white rounded-sm text-sm cursor-pointer">封禁用户</button>
               </div>
             ) : <button onClick={() => setUnbanDialog(true)} className="h-9 bg-cau-green text-white rounded-sm text-sm cursor-pointer w-full">解封用户</button>}
+            <button onClick={() => setRevokeEmailDialog(true)} className="h-9 mt-2 w-full border border-danger bg-danger-wash text-danger rounded-sm text-sm cursor-pointer">撤销邮箱验证（调试）</button>
           </div>
           <div className="bg-paper-surface border border-border-hairline rounded-sm p-5">
             <h3 className="text-[15px] mb-3 text-cau-gold">未接入功能</h3>
@@ -94,6 +97,7 @@ export default function UserDetailPage() {
       </div>
       <ConfirmDialog open={banDialog} title="封禁用户" message={`确认封禁「${user.nickname}」？`} confirmLabel="封禁" danger requireReason reasonLabel="封禁原因" onConfirm={r => banMutation.mutate(r || '')} onCancel={() => setBanDialog(false)} />
       <ConfirmDialog open={unbanDialog} title="解封用户" message={`确认解封「${user.nickname}」？`} confirmLabel="解封" onConfirm={() => unbanMutation.mutate()} onCancel={() => setUnbanDialog(false)} />
+      <ConfirmDialog open={revokeEmailDialog} title="撤销邮箱验证" message={`确认撤销「${user.nickname}」的邮箱验证？将清空其邮箱与验证状态，用户需重新登录才会降级为未认证。`} confirmLabel="撤销验证" danger onConfirm={() => revokeEmailMutation.mutate()} onCancel={() => setRevokeEmailDialog(false)} />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import type {
   UserDetail,
   UserBanResult,
   UserUnbanResult,
+  UserEmailUnverifyResult,
   ItemListItem,
   ItemDetail,
   OrderListItem,
@@ -88,6 +89,11 @@ export async function banUser(userId: number | string, reason: string, duration:
 
 export async function unbanUser(userId: number | string) {
   return apiPost<UserUnbanResult>(`/admin/users/${userId}/unban`);
+}
+
+// 撤销用户邮箱验证(调试用):置空 email + emailVerifiedAt
+export async function revokeEmailVerification(userId: number | string) {
+  return apiPost<UserEmailUnverifyResult>(`/admin/users/${userId}/revoke-email-verification`);
 }
 
 export async function listUserPunishments(userId: number | string, page: number, page_size: number) {
