@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getOverview, listItems, listAppeals, listReports, listOrders, listOperationLogs } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
-import { formatUnixSeconds, formatMoney } from '@/utils/format';
+import { formatUnixSeconds, formatPrice } from '@/utils/format';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Package, Users, ShoppingCart, DollarSign, AlertTriangle, Mail, FileText } from 'lucide-react';
 import { useAdminSession } from '@/auth/useAdminSession';
@@ -33,7 +33,7 @@ export default function DashboardPage() {
           { icon: Users, value: overview.data?.new_users, label: '新增用户' },
           { icon: Package, value: overview.data?.new_items, label: '新增商品' },
           { icon: ShoppingCart, value: overview.data?.completed_orders, label: '完成订单' },
-          { icon: DollarSign, value: overview.data ? formatMoney(overview.data.gmv) : '—', label: 'GMV' },
+          { icon: DollarSign, value: overview.data ? formatPrice(overview.data.gmv) : '—', label: 'GMV' },
         ].map((s) => (
           <div key={s.label} className="bg-paper-surface border border-border-hairline rounded-sm p-5 flex flex-col gap-1">
             <s.icon size={20} className="text-ink-muted" />

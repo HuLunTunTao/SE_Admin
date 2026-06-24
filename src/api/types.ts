@@ -233,18 +233,19 @@ export interface OverviewStats {
   new_users: number;
   new_items: number;
   completed_orders: number;
-  gmv: number;
+  gmv: string; // 后端 serializeAmount 返回元字符串,如 "18.50"
+  active_users: number; // 登录活跃:lastLoginAt 落在区间的用户数
 }
 
 export interface TrendPoint {
   ts: number; // bucket start unix seconds
-  value: number;
+  value: number; // 计数类为整数;gmv 为「分」整数,展示时 /100
 }
 
 export interface CategoryStat {
   category: string;
   item_count: number;
-  gmv: number;
+  gmv: string; // 元字符串
 }
 
 // ---- Health ----
