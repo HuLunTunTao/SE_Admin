@@ -97,7 +97,7 @@ export default function UserDetailPage() {
       </div>
       <ConfirmDialog open={banDialog} title="封禁用户" message={`确认封禁「${user.nickname}」？`} confirmLabel="封禁" danger requireReason reasonLabel="封禁原因" onConfirm={r => banMutation.mutate(r || '')} onCancel={() => setBanDialog(false)} />
       <ConfirmDialog open={unbanDialog} title="解封用户" message={`确认解封「${user.nickname}」？`} confirmLabel="解封" onConfirm={() => unbanMutation.mutate()} onCancel={() => setUnbanDialog(false)} />
-      <ConfirmDialog open={revokeEmailDialog} title="撤销邮箱验证" message={`确认撤销「${user.nickname}」的邮箱验证？将清空其邮箱与验证状态，用户需重新登录才会降级为未认证。`} confirmLabel="撤销验证" danger onConfirm={() => revokeEmailMutation.mutate()} onCancel={() => setRevokeEmailDialog(false)} />
+      <ConfirmDialog open={revokeEmailDialog} title="撤销邮箱验证" message={`确认撤销「${user.nickname}」的邮箱验证？将清空其邮箱、验证状态及认证申诉记录，用户需重新登录才会降级为未认证。`} confirmLabel="撤销验证" danger onConfirm={() => revokeEmailMutation.mutate()} onCancel={() => setRevokeEmailDialog(false)} />
     </div>
   );
 }
