@@ -94,8 +94,6 @@ export default function ItemDetailPage() {
             {item.status === 'off_shelf' && <button className="h-9 border border-cau-green bg-transparent text-cau-green rounded-sm text-sm cursor-pointer" onClick={() => setDialog({ type: 'restore' })}>恢复上架</button>}
           </div>
           <div className="flex flex-col gap-2 pt-3 border-t border-border-hairline">
-            <button className="h-8 border border-cau-gold bg-cau-gold-wash text-cau-gold rounded-sm text-[13px] cursor-pointer" onClick={() => showToast('当前功能未接入', 'warning')}>编辑商品</button>
-            <button className="h-8 border border-cau-gold bg-cau-gold-wash text-cau-gold rounded-sm text-[13px] cursor-pointer" onClick={() => showToast('当前功能未接入', 'warning')}>归档商品</button>
             <button
               className="h-8 border border-border-hairline bg-paper-bright text-ink-secondary rounded-sm text-[13px] cursor-pointer"
               disabled={reindexTextMutation.isPending}
