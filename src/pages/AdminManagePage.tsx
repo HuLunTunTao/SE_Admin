@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminSession } from '@/auth/useAdminSession';
-import { registerAdmin, deleteAdmin, changeAdminPassword } from '@/api/admin-api';
+import { registerAdmin, deleteAdmin, changeAdminPassword, listAdmins, listRoles } from '@/api/admin-api';
+import { queryKeys } from '@/api/query-keys';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
-import { NotConnectedPanel } from '@/components/feedback/NotConnected';
 import { useToast } from '@/components/feedback/useToast';
 import { formatUnixSeconds } from '@/utils/format';
 import type { ApiError } from '@/api/types';
@@ -12,6 +12,7 @@ import type { ApiError } from '@/api/types';
 export default function AdminManagePage() {
   const { profile } = useAdminSession();
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
 
   // Change password form
   const [oldPw, setOldPw] = useState('');
@@ -27,6 +28,21 @@ export default function AdminManagePage() {
   const [deleteId, setDeleteId] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState(false);
 
+  const adminsQuery = useQuery({
+    queryKey: queryKeys.admins({ page: 1, page_size: 100 }),
+    queryFn: () => listAdmins({ page: 1, page_size: 100 }).then((r) => r.data),
+  });
+  const admins = adminsQuery.data?.list ?? adminsQuery.data?.admins ?? [];
+
+  const rolesQuery = useQuery({
+    queryKey: queryKeys.roles,
+    queryFn: () => listRoles().then((r) => r.data.roles),
+  });
+  const roles = rolesQuery.data ?? [];
+  const allPerms = Array.from(new Set(roles.flatMap((r) => r.permissions))).sort();
+
+  const invalidateAdmins = () => queryClient.invalidateQueries({ queryKey: ['admin', 'admins'] });
+
   const changePwMutation = useMutation({
     mutationFn: () => changeAdminPassword(oldPw, newPw),
     onSuccess: () => { showToast('密码修改成功', 'success'); setOldPw(''); setNewPw(''); setConfirmPw(''); },
@@ -35,15 +51,21 @@ export default function AdminManagePage() {
 
   const registerMutation = useMutation({
     mutationFn: () => registerAdmin(newUser, newPass),
-    onSuccess: () => { showToast('管理员创建成功', 'success'); setNewUser(''); setNewPass(''); setConfirmNewPass(''); },
+    onSuccess: () => { showToast('管理员创建成功', 'success'); setNewUser(''); setNewPass(''); setConfirmNewPass(''); invalidateAdmins(); },
     onError: (err: ApiError) => showToast(err.detail || '创建失败', 'error'),
   });
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteAdmin(Number(deleteId)),
-    onSuccess: () => { showToast('删除成功', 'success'); setDeleteId(''); setDeleteConfirm(false); },
-    onError: (err: ApiError) => showToast(err.detail || '删除失败', 'error'),
+    onSuccess: () => { showToast('删除成功', 'success'); setDeleteId(''); setDeleteConfirm(false); invalidateAdmins(); },
+    onError: (err: ApiError) => { showToast(err.detail || '删除失败', 'error'); setDeleteConfirm(false); },
   });
+
+  const requestDelete = (id: number) => {
+    if (String(profile?.admin_id) === String(id)) { showToast('不能删除当前管理员', 'error'); return; }
+    setDeleteId(String(id));
+    setDeleteConfirm(true);
+  };
 
   const pwMismatch = newPw !== confirmPw;
   const registerPwMismatch = newPass !== confirmNewPass;
@@ -113,89 +135,76 @@ export default function AdminManagePage() {
         </div>
       </div>
 
-      {/* Section 3: Danger zone */}
+      {/* Section 3: Admin list */}
       <div className="mb-6">
-        <h2 className="font-serif text-lg text-ink-primary mb-3">高级操作</h2>
-        <div className="bg-paper-surface border border-danger-wash rounded-sm p-5 max-w-lg">
-          <h3 className="text-[15px] font-serif mb-1 text-danger">按 ID 删除管理员</h3>
-          <p className="text-[12px] text-ink-muted mb-3">此操作不可逆。被删除的管理员将失去所有权限，操作会被记录到审计日志。</p>
-          <div className="flex gap-2">
-            <input className="flex-1 h-9 px-3 border border-border-hairline rounded-sm text-sm bg-paper-bright focus:outline-none focus:border-cau-green" placeholder="管理员 ID" value={deleteId}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (deleteId && String(profile?.admin_id) !== deleteId) setDeleteConfirm(true); else if (String(profile?.admin_id) === deleteId) showToast('不能删除当前管理员', 'error'); } }} />
-            <button className="h-9 px-4 border border-danger bg-transparent text-danger rounded-sm text-sm cursor-pointer hover:bg-danger hover:text-white disabled:opacity-50"
-              disabled={!deleteId || deleteMutation.isPending}
-              onClick={() => { if (String(profile?.admin_id) === deleteId) showToast('不能删除当前管理员', 'error'); else setDeleteConfirm(true); }}>{deleteMutation.isPending ? '删除中…' : '删除'}</button>
-          </div>
+        <h2 className="font-serif text-lg text-ink-primary mb-3">管理员列表</h2>
+        <div className="bg-paper-surface border border-border-hairline rounded-sm overflow-hidden">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="text-ink-muted text-left bg-paper-bg">
+                <th className="p-2.5 font-normal">ID</th>
+                <th className="p-2.5 font-normal">用户名</th>
+                <th className="p-2.5 font-normal">创建时间</th>
+                <th className="p-2.5 font-normal">最后登录</th>
+                <th className="p-2.5 font-normal w-20">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {adminsQuery.isLoading && <tr className="border-t border-border-hairline"><td colSpan={5} className="p-6 text-center text-ink-muted">加载中…</td></tr>}
+              {adminsQuery.isError && <tr className="border-t border-border-hairline"><td colSpan={5} className="p-6 text-center text-ink-muted">加载失败，请重试</td></tr>}
+              {!adminsQuery.isLoading && !adminsQuery.isError && admins.length === 0 && <tr className="border-t border-border-hairline"><td colSpan={5} className="p-6 text-center text-ink-muted">暂无管理员</td></tr>}
+              {!adminsQuery.isLoading && !adminsQuery.isError && admins.map((a) => {
+                const isSelf = String(profile?.admin_id) === String(a.admin_id);
+                return (
+                  <tr key={a.admin_id} className="border-t border-border-hairline">
+                    <td className="p-2.5 text-ink-secondary">#{a.admin_id}</td>
+                    <td className="p-2.5 text-ink-primary">{a.username}{isSelf && <span className="ml-2 text-[11px] text-cau-green">当前</span>}</td>
+                    <td className="p-2.5 text-ink-muted">{formatUnixSeconds(a.created_at)}</td>
+                    <td className="p-2.5 text-ink-muted">{a.last_login_at ? formatUnixSeconds(a.last_login_at) : '—'}</td>
+                    <td className="p-2.5">
+                      {isSelf ? (
+                        <span className="text-ink-muted text-[12px]">—</span>
+                      ) : (
+                        <button className="text-danger text-[12px] hover:underline" onClick={() => requestDelete(a.admin_id)}>删除</button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
+        <p className="text-[12px] text-ink-muted mt-2">删除操作不可逆，被删除的管理员将失去所有权限，操作会被记录到审计日志。</p>
       </div>
 
-      {/* Section 4: Planned features */}
+      {/* Section 4: Permission matrix (read-only, RBAC placeholder) */}
       <div className="mb-6">
-        <h2 className="font-serif text-lg text-ink-primary mb-3">规划能力</h2>
-
-        {/* Admin list — planned */}
-        <div className="mb-4">
-          <h3 className="text-[15px] font-serif text-ink-primary mb-2">管理员列表</h3>
-          <div className="bg-paper-surface border border-border-hairline rounded-sm overflow-hidden">
-            <table className="w-full text-[13px]">
-              <thead>
-                <tr className="text-ink-muted text-left bg-paper-bg">
-                  <th className="p-2.5 font-normal">ID</th>
-                  <th className="p-2.5 font-normal">用户名</th>
-                  <th className="p-2.5 font-normal">创建时间</th>
-                  <th className="p-2.5 font-normal">最后登录</th>
-                  <th className="p-2.5 font-normal">操作</th>
+        <h2 className="font-serif text-lg text-ink-primary mb-3">权限矩阵</h2>
+        <div className="bg-paper-surface border border-border-hairline rounded-sm overflow-hidden">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="text-ink-muted text-left bg-paper-bg">
+                <th className="p-2.5 font-normal">权限</th>
+                {roles.map((r) => <th key={r.role_id} className="p-2.5 font-normal text-center">{r.name}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rolesQuery.isLoading && <tr className="border-t border-border-hairline"><td colSpan={Math.max(2, roles.length + 1)} className="p-6 text-center text-ink-muted">加载中…</td></tr>}
+              {!rolesQuery.isLoading && allPerms.length === 0 && <tr className="border-t border-border-hairline"><td colSpan={Math.max(2, roles.length + 1)} className="p-6 text-center text-ink-muted">暂无权限定义</td></tr>}
+              {!rolesQuery.isLoading && allPerms.map((perm) => (
+                <tr key={perm} className="border-t border-border-hairline">
+                  <td className="p-2.5 text-ink-secondary font-mono text-[12px]">{perm}</td>
+                  {roles.map((r) => (
+                    <td key={r.role_id} className="p-2.5 text-center text-[16px]">
+                      {r.permissions.includes(perm) ? <span className="text-cau-gold">◉</span> : <span className="text-ink-muted">—</span>}
+                    </td>
+                  ))}
                 </tr>
-              </thead>
-              <tbody>
-                {profile ? (
-                  <tr className="border-t border-border-hairline">
-                    <td className="p-2.5 text-ink-secondary">#{profile.admin_id}</td>
-                    <td className="p-2.5 text-ink-primary">{profile.username}</td>
-                    <td className="p-2.5 text-ink-muted">{formatUnixSeconds(profile.created_at)}</td>
-                    <td className="p-2.5 text-ink-muted">{profile.last_login_at ? formatUnixSeconds(profile.last_login_at) : '—'}</td>
-                    <td className="p-2.5"><span className="text-cau-gold text-[12px]">仅当前</span></td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-2">
-            <NotConnectedPanel title="管理员列表和权限分级尚未接入" missingApis={['GET /admin/admins', 'PUT /admin/admins/:id']}>
-              <p>当前后端没有管理员列表接口。只能看到当前登录的管理员。未来支持：完整管理员列表、按 ID 查询、编辑管理员属性。</p>
-            </NotConnectedPanel>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
-
-        {/* RBAC — planned */}
-        <div>
-          <h3 className="text-[15px] font-serif text-ink-primary mb-2">权限矩阵</h3>
-          <div className="bg-paper-surface border border-border-hairline rounded-sm overflow-hidden">
-            <table className="w-full text-[13px]">
-              <thead>
-                <tr className="text-ink-muted text-left bg-paper-bg">
-                  <th className="p-2.5 font-normal">操作域</th>
-                  <th className="p-2.5 font-normal text-center">super_admin</th>
-                  <th className="p-2.5 font-normal text-center">admin</th>
-                </tr>
-              </thead>
-              <tbody>
-                {['用户管理', '商品管理', '订单管理', '举报处理', '申诉处理', '管理员管理', '系统设置'].map(domain => (
-                  <tr key={domain} className="border-t border-border-hairline">
-                    <td className="p-2.5 text-ink-secondary">{domain}</td>
-                    <td className="p-2.5 text-center text-cau-gold text-[16px]">◉</td>
-                    <td className="p-2.5 text-center text-cau-gold text-[16px]">◉</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-2">
-            <NotConnectedPanel title="权限分级（RBAC）尚未接入" missingApis={['GET /admin/roles', 'POST /admin/roles', 'PUT /admin/roles/:id']}>
-              <p>当前所有管理员权限相同，无角色和权限矩阵。未来支持：自定义角色、操作级权限控制、权限审计日志。</p>
-            </NotConnectedPanel>
-          </div>
-        </div>
+        <p className="text-[12px] text-ink-muted mt-2">当前为 RBAC 占位实现，仅 super_admin 单一角色，暂不支持自定义角色与操作级权限编辑。</p>
       </div>
 
       <ConfirmDialog open={deleteConfirm} title="删除管理员" message={`确认删除管理员 #${deleteId}？此操作不可逆，该管理员的所有权限将被撤销。`} confirmLabel="删除" danger onConfirm={() => deleteMutation.mutate()} onCancel={() => setDeleteConfirm(false)} />

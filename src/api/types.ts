@@ -53,6 +53,20 @@ export interface AdminCreated {
   created_at: number;
 }
 
+// ---- Admin management (list / roles) ----
+export interface AdminListItem {
+  admin_id: number;
+  username: string;
+  created_at: number;
+  last_login_at: number | null;
+}
+
+export interface Role {
+  role_id: number;
+  name: string;
+  permissions: string[];
+}
+
 // ---- User ----
 export type UserStatus = 'active' | 'banned';
 
@@ -216,7 +230,21 @@ export interface AppealDetail extends AppealListItem {
 }
 
 // ---- Operation Log ----
-export type OperationTargetType = 'admin' | 'user' | 'item' | 'order' | 'report' | 'appeal';
+export type OperationTargetType =
+  | 'admin'
+  | 'user'
+  | 'item'
+  | 'order'
+  | 'report'
+  | 'appeal'
+  | 'review'
+  | 'image'
+  | 'conversation'
+  | 'message'
+  | 'banned_keyword'
+  | 'category'
+  | 'wallet'
+  | 'all';
 
 export interface OperationLog {
   log_id: number;
@@ -325,6 +353,31 @@ export interface ImageListItem {
   uploader_id: number;
   status: string;
   ref_count: number;
+  created_at: number;
+}
+
+// ---- Category management ----
+export interface CategoryItem {
+  category_id: number;
+  name: string;
+  parent_id: number | null;
+  sort_order: number;
+}
+
+// ---- Review governance ----
+export interface ReviewListItem {
+  review_id: number;
+  order_id: number;
+  item_id: number;
+  item_name: string;
+  reviewer_id: number;
+  reviewer_nickname: string;
+  description_score: number;
+  communication_score: number;
+  fulfillment_score: number;
+  content: string;
+  hidden: boolean;
+  hidden_by_admin_id: number | null;
   created_at: number;
 }
 
