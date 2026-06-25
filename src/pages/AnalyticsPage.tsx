@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   ResponsiveContainer,
@@ -14,7 +14,7 @@ import {
 import { getOverview, getTrends, getCategories } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { formatPrice } from '@/utils/format';
+import { formatPrice, presetRangeTs, dateStrToTs, toLocalDateStr } from '@/utils/format';
 import { Users, Package, ShoppingCart, Activity, DollarSign } from 'lucide-react';
 
 type Granularity = 'day' | 'week' | 'month';
@@ -40,14 +40,7 @@ const TREND_METRICS: { value: string; label: string; isMoney?: boolean }[] = [
   { value: 'gmv', label: 'GMV', isMoney: true },
 ];
 
-const fmtDate = (d: Date) => d.toISOString().split('T')[0];
-
-function presetRange(days: number): { start: string; end: string } {
-  const end = new Date();
-  const start = new Date();
-  start.setDate(start.getDate() - days);
-  return { start: fmtDate(start), end: fmtDate(end) };
-}
+const fmtDate = toLocalDateStr;
 
 function bucketLabel(ts: number, g: Granularity): string {
   const d = new Date(ts * 1000);
@@ -62,14 +55,27 @@ const CARD_STYLE =
 
 export default function AnalyticsPage() {
   const [preset, setPreset] = useState<number | 'custom'>(30);
-  const initial = presetRange(30);
-  const [customStart, setCustomStart] = useState(initial.start);
-  const [customEnd, setCustomEnd] = useState(initial.end);
+  const [customStart, setCustomStart] = useState(() => fmtDate(new Date(Date.now() - 30 * 86400 * 1000)));
+  const [customEnd, setCustomEnd] = useState(() => fmtDate(new Date()));
   const [granularity, setGranularity] = useState<Granularity>('day');
   const [metric, setMetric] = useState('new_items');
 
-  const { start, end } = preset === 'custom' ? { start: customStart, end: customEnd } : presetRange(preset);
-  const rangeValid = !!start && !!end && start <= end;
+  // 统计接口要 Unix 秒(此前传 YYYY-MM-DD 会被 t.Numeric 拒绝 → 拿不到数据)。
+  // 用 useMemo 固定区间,避免 Date.now() 每次渲染变化导致 queryKey 每秒变、反复 refetch。
+  const { start, end, startTs, endTs } = useMemo(() => {
+    let s: number;
+    let e: number;
+    if (preset === 'custom') {
+      s = dateStrToTs(customStart, false);
+      e = dateStrToTs(customEnd, true);
+    } else {
+      const r = presetRangeTs(preset);
+      s = r.start;
+      e = r.end;
+    }
+    return { start: String(s), end: String(e), startTs: s, endTs: e };
+  }, [preset, customStart, customEnd]);
+  const rangeValid = Number.isFinite(startTs) && Number.isFinite(endTs) && startTs <= endTs;
 
   const overview = useQuery({
     queryKey: queryKeys.overview(start, end),

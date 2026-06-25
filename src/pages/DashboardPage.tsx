@@ -1,22 +1,20 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getOverview, listItems, listAppeals, listReports, listOrders, listOperationLogs } from '@/api/admin-api';
 import { queryKeys } from '@/api/query-keys';
-import { formatUnixSeconds, formatPrice } from '@/utils/format';
+import { formatUnixSeconds, formatPrice, presetRangeTs } from '@/utils/format';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Package, Users, ShoppingCart, DollarSign, AlertTriangle, Mail, FileText } from 'lucide-react';
 import { useAdminSession } from '@/auth/useAdminSession';
 
-function getDateRange(days: number) {
-  const end = new Date(); const start = new Date();
-  start.setDate(start.getDate() - days);
-  const fmt = (d: Date) => d.toISOString().split('T')[0];
-  return { start: fmt(start), end: fmt(end) };
-}
-
 export default function DashboardPage() {
   const { profile } = useAdminSession();
-  const { start, end } = getDateRange(30);
+  // 统计接口要 Unix 秒(此前传 YYYY-MM-DD 字符串会被 t.Numeric 拒绝 → 概览拿不到数据)
+  const { start, end } = useMemo(() => {
+    const r = presetRangeTs(30);
+    return { start: String(r.start), end: String(r.end) };
+  }, []);
   const overview = useQuery({ queryKey: queryKeys.overview(start, end), queryFn: () => getOverview(start, end).then(r => r.data) });
   const pendingItems = useQuery({ queryKey: queryKeys.pendingItems, queryFn: () => listItems({ status: 'pending_review', page: 1, page_size: 1 }).then(r => r.data) });
   const pendingAppeals = useQuery({ queryKey: queryKeys.pendingAppeals, queryFn: () => listAppeals({ status: 'pending', page: 1, page_size: 1 }).then(r => r.data) });
