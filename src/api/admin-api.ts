@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from './client';
+import { apiGet, apiPost, apiPut, apiDelete, apiPostBlob } from './client';
 import type {
   AdminLoginData,
   AdminProfile,
@@ -41,6 +41,11 @@ import type {
   AiAgentRunSummary,
   AiToolExecution,
   BannedKeyword,
+  AdminListItem,
+  Role,
+  CategoryItem,
+  ReviewListItem,
+  ImageListItem,
 } from './types';
 
 // ---- Auth ----
@@ -357,4 +362,142 @@ export async function createBannedKeyword(keyword: string) {
 
 export async function deleteBannedKeyword(keywordId: number) {
   return apiPost<null>(`/admin/banned_keywords/${keywordId}/delete`);
+}
+
+// ─── Admins (list / roles) ────────────────────────────────────────────
+
+export async function listAdmins(params?: { page?: number; page_size?: number }) {
+  // 后端返回标准分页 { list, pagination };兼容 Spec 文档中的 { admins } 形态。
+  return apiGet<PaginatedResponse<AdminListItem> & { admins?: AdminListItem[] }>(
+    '/admin/admins',
+    params as Record<string, string | number | undefined>,
+  );
+}
+
+export async function listRoles() {
+  return apiGet<{ roles: Role[] }>('/admin/roles');
+}
+
+// ─── Image governance ─────────────────────────────────────────────────
+
+export async function listImages(params?: {
+  uploader_id?: number;
+  mime_type?: string;
+  status?: string;
+  page?: number;
+  page_size?: number;
+}) {
+  return apiGet<PaginatedResponse<ImageListItem>>(
+    '/admin/images',
+    params as Record<string, string | number | undefined>,
+  );
+}
+
+export async function softDeleteImage(imageId: number, reason: string) {
+  return apiPost<null>(`/admin/images/${imageId}/soft_delete`, { reason });
+}
+
+export async function restoreImage(imageId: number) {
+  return apiPost<null>(`/admin/images/${imageId}/restore`);
+}
+
+// ─── Category management ──────────────────────────────────────────────
+
+export async function listCategories() {
+  return apiGet<{ categories: CategoryItem[] }>('/admin/categories');
+}
+
+export async function createCategory(data: {
+  name: string;
+  parent_id?: number | null;
+  sort_order?: number;
+}) {
+  return apiPost<CategoryItem>('/admin/categories', data);
+}
+
+export async function updateCategory(
+  categoryId: number,
+  data: { name?: string; parent_id?: number | null; sort_order?: number },
+) {
+  return apiPut<CategoryItem>(`/admin/categories/${categoryId}`, data);
+}
+
+export async function deleteCategory(categoryId: number) {
+  return apiDelete<null>(`/admin/categories/${categoryId}`);
+}
+
+// ─── Review governance ────────────────────────────────────────────────
+
+export async function listReviews(params?: {
+  status?: string;
+  keyword?: string;
+  page?: number;
+  page_size?: number;
+}) {
+  return apiGet<PaginatedResponse<ReviewListItem>>(
+    '/admin/reviews',
+    params as Record<string, string | number | undefined>,
+  );
+}
+
+export async function hideReview(reviewId: number, reason?: string) {
+  return apiPost<null>(`/admin/reviews/${reviewId}/hide`, reason ? { reason } : {});
+}
+
+export async function restoreReview(reviewId: number) {
+  return apiPost<null>(`/admin/reviews/${reviewId}/restore`);
+}
+
+// ─── Operation log export ─────────────────────────────────────────────
+
+export interface ExportLogsInput {
+  start_time: number;
+  end_time: number;
+  format: 'csv' | 'json';
+  action?: string;
+  target_type?: string;
+}
+
+/**
+ * 导出操作日志并触发浏览器下载。
+ * CSV 返回 text/csv;JSON 返回标准 envelope,下载时抽取 data.logs。
+ */
+export async function exportLogs(input: ExportLogsInput): Promise<number> {
+  const { blob, contentType } = await apiPostBlob('/admin/logs/export', input);
+
+  let downloadBlob = blob;
+  let ext = input.format;
+  let count = 0;
+
+  if (input.format === 'json' || contentType.includes('application/json')) {
+    const text = await blob.text();
+    try {
+      const parsed = JSON.parse(text) as { data?: { logs?: unknown[] } };
+      const logs = parsed?.data?.logs ?? [];
+      count = Array.isArray(logs) ? logs.length : 0;
+      downloadBlob = new Blob([JSON.stringify(logs, null, 2)], {
+        type: 'application/json',
+      });
+    } catch {
+      downloadBlob = blob;
+    }
+    ext = 'json';
+  } else {
+    const text = await blob.text();
+    // CSV：行数减去表头
+    count = Math.max(0, text.split('\n').filter((l) => l.trim().length > 0).length - 1);
+    downloadBlob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+    ext = 'csv';
+  }
+
+  const url = URL.createObjectURL(downloadBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `operation_logs_${input.start_time}_${input.end_time}.${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  return count;
 }

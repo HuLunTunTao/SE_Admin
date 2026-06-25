@@ -120,6 +120,62 @@ export function apiPost<T>(
   return request<T>('POST', path, { body });
 }
 
+// PUT
+export function apiPut<T>(
+  path: string,
+  body?: unknown,
+): Promise<{ data: T; request_id: string | null }> {
+  return request<T>('PUT', path, { body });
+}
+
+// DELETE
+export function apiDelete<T>(
+  path: string,
+  body?: unknown,
+): Promise<{ data: T; request_id: string | null }> {
+  return request<T>('DELETE', path, { body });
+}
+
+// POST returning a raw Blob — for file exports that are not JSON envelopes (e.g. CSV).
+// JSON-envelope responses can still be read by the caller via blob.text().
+export async function apiPostBlob(
+  path: string,
+  body?: unknown,
+): Promise<{ blob: Blob; contentType: string }> {
+  const url = `${getApiBase()}${path}`;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (tokenAccessor) {
+    const token = tokenAccessor();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+  }
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw {
+      http_status: null,
+      message: 'network_error',
+      request_id: null,
+      detail: '网络连接失败，请检查后端服务是否运行',
+    } satisfies ApiError;
+  }
+  if (res.status === 401 && onUnauthorized) onUnauthorized();
+  if (!res.ok) {
+    throw {
+      http_status: res.status,
+      message: mapErrorMessage(res.status, res.status),
+      request_id: null,
+      detail: `HTTP ${res.status}`,
+    } satisfies ApiError;
+  }
+  const blob = await res.blob();
+  return { blob, contentType: res.headers.get('Content-Type') ?? '' };
+}
+
 // Plain text GET for non-envelope endpoints
 export async function apiGetRaw(path: string): Promise<string> {
   const url = `${getApiBase()}${path}`;

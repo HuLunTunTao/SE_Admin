@@ -63,4 +63,20 @@ export const queryKeys = {
   // Banned Keywords
   bannedKeywords: (filters?: Record<string, string | number | undefined>) =>
     ['admin', 'banned-keywords', filters ?? {}] as const,
+
+  // Admins & Roles
+  admins: (filters?: Record<string, string | number | undefined>) =>
+    ['admin', 'admins', filters ?? {}] as const,
+  roles: ['admin', 'roles'] as const,
+
+  // Image governance
+  adminImages: (filters?: Record<string, string | number | undefined>) =>
+    ['admin', 'images', filters ?? {}] as const,
+
+  // Category management
+  adminCategories: ['admin', 'categories'] as const,
+
+  // Review governance
+  adminReviews: (filters?: Record<string, string | number | undefined>) =>
+    ['admin', 'reviews', filters ?? {}] as const,
 };
