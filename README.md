@@ -4,9 +4,9 @@
   <img src="./docs/images/logo-banner.png" alt="中国农业大学 禾易遗 Logo" height="88" />
   <h1>禾易遗 · SE Admin</h1>
   <p><strong>中国农业大学校园二手交易平台独立 Web 管理后台（《软件工程》课程设计）</strong></p>
-  <p>基于 React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + TanStack Query，提供全链路交易治理、AI 对话审计与 Embedding 在线调试</p>
+  <p>管理员可以审核商品、处理交易争议、核对模拟钱包流水，也可以查看「问 AI」的对话和工具调用记录。</p>
   <p>
-    <a href="#核心亮点与-ai-治理能力">核心亮点</a> ·
+    <a href="#核心亮点与-ai-治理能力">功能概览</a> ·
     <a href="#代表性界面演示">界面演示</a> ·
     <a href="./docs/pages-showcase.md">完整图集</a> ·
     <a href="#架构设计">架构设计</a> ·
@@ -19,30 +19,30 @@
 
 ## 项目简介
 
-**SE Admin** 是「禾易遗」校园二手交易平台的独立 Web 管理后台，与学生端（`SE_Frontend`）完全解耦、由 Nginx 静态托管部署，直接对接 `SE_Backend` 的 `/api/v1/admin/*` 管理接口。
+**SE Admin** 是「禾易遗」的独立 Web 管理后台。它与学生端（`SE_Frontend`）分开部署，由 Nginx 托管静态文件，直接调用 `SE_Backend` 的 `/api/v1/admin/*` 接口。
 
-界面沿用统一的**纸墨设计系统**（暖纸色 `#fdfbf6` + 深墨字 `#1c1c1c` + CAU 品牌绿 `#00873c` + 大地金 `#a2622a`），既覆盖日常商品审核、用户处罚、订单争议裁决、模拟钱包/托管对账、COS 图片治理等平台运营能力，也深度整合了 **AI 对话审计**、**多供应商热配置**与 **GLM Embedding 在线测试台**。
+管理员从「今日待办」查看待审核的商品和待处理的案件。处理争议时，可以查阅订单、私信和模拟托管记录。后台沿用学生端的「纸墨」配色，使用暖纸色（`#fdfbf6`）、深墨色（`#1c1c1c`）、CAU 绿（`#00873c`）和大地金（`#a2622a`）。
 
 ---
 
 ## 核心亮点与 AI 治理能力
 
-| 能力模块 | 核心功能与工程价值 |
+| 模块 | 管理员可以做什么 |
 | --- | --- |
-| **🤖 AI 对话与工具调用全链路审计** | 按时间线回放学生端「问 AI」的真实会话；支持展开每一次 `AiAgentRun`，查看调用模型、LLM 轮次、具体执行的工具（如 `search_items`、`recommend_for_me`）入参、耗时与命中商品 ID，并可核查越界输入拒答（如拒绝无关角色扮演并引导回购物场景）。 |
-| **🧬 GLM Embedding 在线测试台** | 内置智谱文本向量调试工具，可在后台实时输入测试文本并切换输出维度（256 / 512 / 1024 / 2048），即时查看生成耗时、Token 消耗、向量前 10 维预览与统计指标，全程由后端代调、前端零密钥暴露。 |
-| **⚙️ AI 供应商与功能热配置** | 支持在管理台直接维护 OpenAI / Claude 兼容大模型供应商、测试连通性，并按业务场景（问 AI Agent / 发布文案生成等）动态配置激活状态与优先级，无需重启后端服务。 |
-| **🖼️ 对象存储图片治理** | 集中检索所有 COS 直传图片的文件名、体积与业务引用次数，支持合规软删与一键恢复，与后端孤儿图片清理机制协同闭环。 |
-| **📊 运营数据看板与趋势分析** | 支持按近 7 / 30 / 90 天或自定义时间段统计新增用户、新增商品、成交订单、活跃用户与 GMV，通过 Recharts 呈现多维趋势折线图与热门商品分类柱状图。 |
-| **⚖️ 全链路风控与模拟资金对账** | 聚合「今日待办」与「案件中心」（邮箱申诉 / 商品举报 / 订单争议），串联私信取证、模拟钱包调账、全站流水、托管状态追踪与管理员操作审计日志。 |
+| **AI 对话审计** | 按时间查看「问 AI」的对话，包括助手拒绝无关请求时的回复。展开 `AiAgentRun`，可以查看模型、对话轮次，以及 `search_items`、`recommend_for_me` 等工具的参数、耗时和返回的商品 ID。 |
+| **GLM 向量测试** | 输入文本，选择输出维度（256 / 512 / 1024 / 2048），查看耗时、Token 用量、前 10 维向量值和统计指标。后端负责调用智谱接口，密钥保留在服务端。 |
+| **AI 服务配置** | 添加兼容 OpenAI 或 Claude 接口的服务商，测试连接，分别为「问 AI」和发布文案生成等功能设置启用状态和优先级。修改后无需重启后端。 |
+| **COS 图片管理** | 按文件名查找图片，查看文件大小和引用次数。误删的图片可以在软删除后恢复，后台会定期清理无人引用的图片。 |
+| **运营统计** | 查看近 7、30、90 天或自选时段的新增用户、新增商品、成交订单、活跃用户和 GMV。Recharts 折线图显示变化趋势，柱状图显示热门商品的分类分布。 |
+| **案件处理与对账** | 在「今日待办」和「案件中心」处理邮箱申诉、商品举报和订单争议。管理员可以查阅私信、核对全站流水和模拟托管状态、调整模拟钱包余额，并查看操作日志。 |
 
 ---
 
 ## 代表性界面演示
 
-> 以下实机截图基于真实业务备份数据，统计分析窗口取 2026-06-01 至 2026-06-30。更多登录、用户详情、订单状态、模拟钱包/托管、AI 拒答审计、私信取证与操作日志截图见 [**完整管理后台页面演示图集**](./docs/pages-showcase.md)。
+> 截图使用业务备份数据。统计页展示的是 2026 年 6 月 1 日至 30 日的数据。登录、用户详情、订单和模拟钱包等页面见[管理后台图集](./docs/pages-showcase.md)。
 
-### 1. 今日待办 & 运营统计分析
+### 1. 今日待办与运营统计
 
 <table>
   <tr>
@@ -50,18 +50,18 @@
       <img src="./docs/demo/dashboard.png" alt="今日待办仪表盘" width="100%" />
       <br />
       <strong>今日待办与最近审核动态</strong><br />
-      <sub>集中呈现平台概览指标、待处理审核/申诉/举报/争议计数与最近操作日志</sub>
+      <sub>查看待审核商品、申诉、举报和争议的数量，以及最近的操作记录。</sub>
     </td>
     <td align="center" width="50%">
       <img src="./docs/demo/analytics.png" alt="统计分析看板" width="100%" />
       <br />
-      <strong>多维运营统计与分类分布</strong><br />
-      <sub>自定义时段筛选，展示新增用户/商品、成交订单、活跃用户、GMV 趋势及分类柱状图</sub>
+      <strong>运营趋势与商品分类</strong><br />
+      <sub>按日期查看用户、商品、订单和 GMV 的变化，以及各类商品的分布。</sub>
     </td>
   </tr>
 </table>
 
-### 2. AI 对话审计 & AI 供应商热配置
+### 2. AI 对话审计与服务商配置
 
 <table>
   <tr>
@@ -69,18 +69,18 @@
       <img src="./docs/demo/ai-tools.png" alt="AI 对话与工具调用审计" width="100%" />
       <br />
       <strong>AI Agent 工具调用审计</strong><br />
-      <sub>展开 Run 详情即可核验 <code>search_items</code> 耗时（142ms）、中文参数与返回的在售商品</sub>
+      <sub>展开 Run 详情，可以看到 <code>search_items</code> 的中文参数和返回的在售商品。这次调用耗时 142 ms。</sub>
     </td>
     <td align="center" width="50%">
       <img src="./docs/demo/ai-config-v2.png" alt="AI 提供商热配置与连通性测试" width="100%" />
       <br />
-      <strong>AI 提供商热配置与连通性测试</strong><br />
-      <sub>配置 OpenAI 兼容模型、视觉/工具开关及业务绑定（问 AI / 标题生成），在线测通延迟 703ms 且零明文密钥</sub>
+      <strong>模型配置与连接测试</strong><br />
+      <sub>为「问 AI」和标题生成选择兼容 OpenAI 的模型，设置视觉和工具开关。图中连接测试耗时 703 ms，页面不显示明文密钥。</sub>
     </td>
   </tr>
 </table>
 
-### 3. GLM 向量在线测试 & COS 图片治理
+### 3. GLM 向量测试与 COS 图片管理
 
 <table>
   <tr>
@@ -88,18 +88,18 @@
       <img src="./docs/demo/embedding-result.png" alt="GLM Embedding 向量测试台" width="100%" />
       <br />
       <strong>智谱 GLM Embedding 在线测试台</strong><br />
-      <sub>输入台灯场景描述，返回 1024 维向量预览、耗时（218ms）与 Token 统计，无密钥暴露</sub>
+      <sub>输入一段关于台灯的描述，查看 1024 维向量预览和 Token 用量。这次请求耗时 218 ms，页面不显示密钥。</sub>
     </td>
     <td align="center" width="50%">
       <img src="./docs/demo/images.png" alt="COS 图片治理列表" width="100%" />
       <br />
-      <strong>COS 对象存储图片治理</strong><br />
-      <sub>可视化核查图片缩略图、文件名、大小、上传者与引用计数，支持软删与恢复</sub>
+      <strong>COS 图片管理</strong><br />
+      <sub>删除或恢复图片前，可以先核对缩略图、文件名、大小、上传者和引用次数。</sub>
     </td>
   </tr>
 </table>
 
-> 📂 **查看全部 25+ 管理后台页面**：含管理员登录、案件中心与邮箱申诉凭证审核、AI 对话列表与越界拒答审计、系统设置（分类与违禁词）、在售商品/用户/订单详情、模拟钱包/全站流水/托管账户、私信取证与操作日志，见 [**`docs/pages-showcase.md`**](./docs/pages-showcase.md)。
+> [完整图集](./docs/pages-showcase.md)收录了 25 个以上的后台页面，还包括邮箱申诉凭证审核、AI 拒答记录、分类与违禁词设置、私信取证和操作日志。
 
 ---
 
@@ -122,14 +122,14 @@
 
 ## 架构设计
 
-### 整体与运行时配置
+### 部署与运行时配置
 
 - **独立 SPA 部署**：构建产物由 Nginx 静态托管，支持 SPA History 回退。
 - **运行时配置分离**：通过 `public/config.yaml` 动态加载 `api_base_url`，无需重新构建即可切换后端环境；开发环境由 Vite 代理 `/api` 解决跨域。
 
 ### 路由与守卫（`src/app/router.tsx`）
 
-所有业务页通过 `React.lazy()` 懒加载并由 `RequireAdmin` 守卫保护（未登录跳转 `/login`，系统无管理员时引导 `/setup/bootstrap`）：
+业务页面通过 `React.lazy()` 按需加载。`RequireAdmin` 会将未登录的用户转到 `/login`。如果系统还没有管理员，则引导用户前往 `/setup/bootstrap`。
 
 - `/dashboard` — 今日待办与数据概览
 - `/items`、`/items/:itemId` — 商品审核、详情与管理
@@ -145,8 +145,8 @@
 
 ### 状态管理与 API 客户端
 
-- **分层状态管理**：服务端异步数据由 **TanStack Query**（`src/api/query-keys.ts`）统一缓存与失效；客户端全局会话与通知由轻量级 React Context（`AdminSessionContext`、`ToastContext`）维护，登出时自动清空 Query 缓存。
-- **统一 API 封装**（`src/api/client.ts`）：JWT 存于 `sessionStorage` 并按过期时间自动清理；自动注入 `Authorization: Bearer <token>`，统一解包后端 `{ code, message, data, request_id }` 信封，遇到 `401` 自动清理会话并跳转登录。
+- **状态管理**使用 TanStack Query 缓存服务端数据，并按 `src/api/query-keys.ts` 中的键标记缓存失效。React Context 中的 `AdminSessionContext` 和 `ToastContext` 分别管理会话和通知。退出登录时清空查询缓存。
+- **API 客户端**（`src/api/client.ts`）将 JWT 存入 `sessionStorage`，过期后清除。发送请求时添加 `Authorization: Bearer <token>`，收到响应后解析 `{ code, message, data, request_id }`。遇到 `401` 时清理会话并跳转到登录页。
 
 ### 项目结构
 
